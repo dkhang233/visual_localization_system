@@ -14,8 +14,8 @@ import Polygon from 'ol/geom/Polygon';
 import LineString from 'ol/geom/LineString';
 
 // Data Imports
-import data from '../static/corridor-map.json';
-import gt from '../static/corridor-gt.json';
+import data from '../static/lab-map.json';
+import gt from '../static/lab-gt.json';
 
 const windowSize = 10;
 let vectorSource;
