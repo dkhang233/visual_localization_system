@@ -882,7 +882,7 @@
         {
             "type": "Feature",
             "properties": {
-                "class": "m817-0"
+                "class": "m817"
             },
             "geometry": {
                 "type": "MultiLineString",
@@ -913,7 +913,7 @@
         {
             "type": "Feature",
             "properties": {
-                "class": "m818-0"
+                "class": "m819"
             },
             "geometry": {
                 "type": "MultiLineString",
@@ -944,7 +944,7 @@
         {
             "type": "Feature",
             "properties": {
-                "class": "m8x-0"
+                "class": "M819"
             },
             "geometry": {
                 "type": "MultiLineString",
@@ -965,7 +965,7 @@
         {
             "type": "Feature",
             "properties": {
-                "class": "m8x-1"
+                "class": "M821"
             },
             "geometry": {
                 "type": "MultiLineString",
@@ -986,7 +986,7 @@
         {
             "type": "Feature",
             "properties": {
-                "class": "m8x-2"
+                "class": "M821"
             },
             "geometry": {
                 "type": "MultiLineString",
@@ -1017,7 +1017,7 @@
         {
             "type": "Feature",
             "properties": {
-                "class": "m8x-3"
+                "class": "M823"
             },
             "geometry": {
                 "type": "MultiLineString",
@@ -1048,7 +1048,7 @@
         {
             "type": "Feature",
             "properties": {
-                "class": "m8x-4"
+                "class": "M823"
             },
             "geometry": {
                 "type": "MultiLineString",
@@ -1089,7 +1089,7 @@
         {
             "type": "Feature",
             "properties": {
-                "class": "e802-0"
+                "class": "e802"
             },
             "geometry": {
                 "type": "MultiLineString",
@@ -1120,7 +1120,7 @@
         {
             "type": "Feature",
             "properties": {
-                "class": "e804-0"
+                "class": "E804"
             },
             "geometry": {
                 "type": "MultiLineString",
@@ -1151,7 +1151,7 @@
         {
             "type": "Feature",
             "properties": {
-                "class": "E808"
+                "class": "E806"
             },
             "geometry": {
                 "type": "MultiLineString",
@@ -1244,7 +1244,7 @@
         {
             "type": "Feature",
             "properties": {
-                "class": "E806"
+                "class": "E804"
             },
             "geometry": {
                 "type": "MultiLineString",
