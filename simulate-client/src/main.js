@@ -1,7 +1,9 @@
-import { loadMap } from './map-handler.js';
+import { initializeMap } from './map-handler.js';
 import { initUI } from './ui-handler.js';
+import { initializeEstimateData } from './ws-handler.js';
 
-loadMap();
+initializeMap();
+initializeEstimateData();
 initUI();
 
 

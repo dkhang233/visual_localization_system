@@ -1,5 +1,4 @@
 import { updatePosition } from "./map-handler";
-import estimateData from '../static/corridor-estimate.json';
 import { showNotification } from "./ui-handler";
 
 
@@ -7,6 +6,7 @@ import { showNotification } from "./ui-handler";
 const WEB_SOCKET_URL = "ws://slam:8000/localize";
 // let ws = new WebSocket(WEB_SOCKET_URL);
 let reconnectInterval = null;
+let currentEstimateData = null;
 
 function initWebSocket() {
     // Khi kết nối thành công
@@ -63,10 +63,31 @@ function sendMessage(data) {
 }
 
 function simulateSendMessage(id) {
-    let pose = estimateData[id];
-    updatePosition(pose.x, pose.z, pose.yaw, id);
+    if (currentEstimateData && id < currentEstimateData.length) {
+        let pose = currentEstimateData[id];
+        updatePosition(pose.x, pose.z, pose.yaw, id);
+    }
 }
 
+// Function to load estimate data based on map type
+async function loadEstimateData(mapType) {
+    try {
+        const response = await fetch(`static/${mapType}-estimate.json`);
+        currentEstimateData = await response.json();
+        console.log(`📊 Loaded ${mapType} estimate data`);
+    } catch (error) {
+        console.error(`❌ Error loading ${mapType} estimate data:`, error);
+    }
+}
 
+// Function to switch estimate data
+async function switchEstimateData(mapType) {
+    await loadEstimateData(mapType);
+}
 
-export { initWebSocket, sendMessage, simulateSendMessage };
+// Initialize with corridor estimate data
+async function initializeEstimateData() {
+    await loadEstimateData("corridor");
+}
+
+export { initWebSocket, sendMessage, simulateSendMessage, switchEstimateData, initializeEstimateData };

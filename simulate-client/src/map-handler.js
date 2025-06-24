@@ -12,22 +12,32 @@ import GeoJSON from 'ol/format/GeoJSON';
 import Point from 'ol/geom/Point';
 import Polygon from 'ol/geom/Polygon';
 import LineString from 'ol/geom/LineString';
-
-// Data Imports
-import data from '../static/lab-map.json';
-import gt from '../static/lab-gt.json';
+import { create } from 'ol/transform';
 
 const windowSize = 10;
+const labZoom = 23.4; // Zoom level for lab map
+const corridorZoom = 24.2; // Zoom level for corridor map
+const labCenter = [1.5, 0]; // Center coordinates for corridor map
+const corridorCenter = [1.65, 2.5]; // Center coordinates for lab map
+
+// Data Imports
+let currentMapData = null;
+let currentGtData = null;
+
+let map;
 let vectorSource;
 let currentLocation = null;
 let lineData = [];
+let step = 0;
+let rotating = false;
+let translating = false;
+let rotationEnabled = true; // Biến để kiểm soát xoay map
 
 const styleMap = {
     room: createFillStyle('rgba(255, 255, 255, 1)', 'black', 2),
     wall: createFillStyle('rgba(255, 255, 255, 1)', 'black', 2),
-    door: createStrokeStyle('white', 3),
     table: createStrokeStyle('gray', 0.5),
-    default: createStrokeStyle('gray', 1)
+    default: createStrokeStyle('white', 2),
 };
 
 function createFillStyle(fillColor, strokeColor, strokeWidth) {
@@ -43,8 +53,15 @@ function createStrokeStyle(strokeColor, strokeWidth) {
 
 function createLabelStyle(className, displayName) {
     let iconSrc = null;
+    let scale = 1;
     if (className.startsWith("wc")) iconSrc = 'static/wc-icon.png';
     else if (className.startsWith("tech")) iconSrc = 'static/technical-icon.png';
+    else if (className.startsWith("lift")) {
+        iconSrc = 'static/lift-icon.png';
+        scale = 0.6; // Thang máy có thể cần tỷ lệ nhỏ hơn
+    }
+    else if (className.startsWith("exit")) iconSrc = 'static/stairs-icon.png';
+
 
     return new Style({
         image: iconSrc
@@ -52,8 +69,7 @@ function createLabelStyle(className, displayName) {
                 crossOrigin: 'anonymous',
                 anchor: [0.5, 1.2],
                 src: iconSrc,
-                scale: 1,
-                rotateWithView: true
+                scale: scale
             })
             : undefined,
         text: new Text({
@@ -75,10 +91,10 @@ function createDisplayName(className) {
 }
 
 async function getMapData() {
-    return data;
+    return currentMapData;
 }
 
-async function loadMap() {
+async function loadMap(mapType) {
     const geojsonObject = await getMapData();
     const mapFeatures = new GeoJSON().readFeatures(geojsonObject);
     const labelFeatures = [];
@@ -87,11 +103,6 @@ async function loadMap() {
         let className = feature.get('class');
         let style = styleMap[className?.split('-')[0]] || styleMap.default;
         let displayName = createDisplayName(className);
-
-        let isDoor = className?.startsWith('door') || className?.startsWith('exit') || className?.startsWith('wc') || className?.startsWith('lift');
-        if (isDoor) {
-            style = styleMap.door;
-        }
 
         feature.setStyle(style);
         if (className?.startsWith('wall')) return;
@@ -102,34 +113,62 @@ async function loadMap() {
         labelFeatures.push(labelFeature);
     });
 
-    vectorSource = new VectorSource({ features: [...mapFeatures, ...labelFeatures] });
+    if (vectorSource) {
+        vectorSource.clear();
+        vectorSource.addFeatures([...mapFeatures, ...labelFeatures]);
+    } else {
+        vectorSource = new VectorSource({ features: [...mapFeatures, ...labelFeatures] });
 
-    const vectorLayer = new VectorLayer({
-        source: vectorSource,
-        updateWhileInteracting: true,
-        updateWhileAnimating: true
-    });
+    }
 
-    const backgroundLayer = new VectorLayer({
-        source: new VectorSource({
-            features: [
-                new Feature({
-                    geometry: new Polygon([[[-180, -90], [180, -90], [180, 90], [-180, 90], [-180, -90]]])
-                })
-            ]
-        }),
-        style: new Style({ fill: new Fill({ color: '#cccccc' }) }),
-        updateWhileInteracting: true,
-        updateWhileAnimating: true
-    });
 
-    new Map({
-        target: 'map',
-        interactions: defaultInteractions().extend([new DragRotateAndZoom()]),
-        layers: [backgroundLayer, vectorLayer],
-        view: new View({ center: [0, 0], zoom: 23.4 })
-    });
+    if (map) {
+        // Map đã được khởi tạo, chỉ cần cập nhật view
+        const view = map.getView();
+        const newCenter = mapType === 'corridor' ? corridorCenter : labCenter;
+        const newZoom = mapType === 'corridor' ? corridorZoom : labZoom;
+
+        view.animate({
+            center: newCenter,
+            zoom: newZoom,
+            rotation: 0,
+            duration: 1000
+        });
+    }
+    else {
+        const vectorLayer = new VectorLayer({
+            source: vectorSource,
+            updateWhileInteracting: true,
+            updateWhileAnimating: true
+        });
+
+        const backgroundLayer = new VectorLayer({
+            source: new VectorSource({
+                features: [
+                    new Feature({
+                        geometry: new Polygon([[[-180, -90], [180, -90], [180, 90], [-180, 90], [-180, -90]]])
+                    })
+                ]
+            }),
+            style: new Style({ fill: new Fill({ color: '#cccccc' }) }),
+            updateWhileInteracting: true,
+            updateWhileAnimating: true
+        });
+
+        map = new Map({
+            target: 'map',
+            interactions: defaultInteractions({
+                zoomDelta: 5  // Giảm mức zoom từ 1.0 xuống 0.5
+            }).extend([new DragRotateAndZoom()]),
+            layers: [backgroundLayer, vectorLayer],
+            view: new View({
+                center: mapType === 'corridor' ? corridorCenter : labCenter, // Điều chỉnh tâm bản đồ nếu cần
+                zoom: mapType === 'corridor' ? corridorZoom : labZoom // Điều chỉnh mức zoom cho từng loại bản đồ
+            })
+        });
+    }
 }
+
 
 async function updatePosition(x, z, yaw, id) {
     let position = [x, z];
@@ -149,31 +188,32 @@ async function updatePosition(x, z, yaw, id) {
             })
         );
         vectorSource.addFeature(currentLocation);
+    } step++;
+    if (currentGtData && step < currentGtData.length) {
+        const prevPoint = Array.isArray(currentGtData[step - 1])
+            ? currentGtData[step - 1]
+            : [currentGtData[step - 1].x, currentGtData[step - 1].z];
+        const currentPoint = Array.isArray(currentGtData[step])
+            ? currentGtData[step]
+            : [currentGtData[step].x, currentGtData[step].z];
+        drawLine(prevPoint, currentPoint, 'red', 2);
     }
 
     const dataLength = lineData.length;
     if (dataLength > 0) {
-        drawLine([gt[dataLength - 1].x, gt[dataLength - 1].z], [gt[dataLength].x, gt[dataLength].z], 'red', 2);
         const [prevX, prevZ] = lineData[dataLength - 1];
         const distance = Math.hypot(position[0] - prevX, position[1] - prevZ);
 
         if (distance > 1) {
-            let dx = 0, dz = 0;
-            const maxIndex = Math.min(dataLength, windowSize);
-
-            for (let i = 1; i < maxIndex; i++) {
-                dx += Math.abs(lineData[i][0] - lineData[i - 1][0]);
-                dz += Math.abs(lineData[i][1] - lineData[i - 1][1]);
-            }
-
-            position = [prevX + dx / maxIndex, prevZ + dz / maxIndex];
+            return;
         }
 
         currentLocation.getGeometry().setCoordinates(position);
         const icon = currentLocation.getStyle().getImage();
         if (icon) icon.setRotation(yaw);
-
         drawLine(lineData[dataLength - 1], position);
+
+        updateView(position, yaw);
     }
 
     lineData.push(position);
@@ -185,4 +225,85 @@ function drawLine(start, end, color = 'blue', width = 1) {
     vectorSource.addFeature(line);
 }
 
-export { loadMap, updatePosition };
+function updateView(position, yaw) {
+    const view = map.getView();
+    const extent = view.calculateExtent(map.getSize());
+    const [x, y] = position;
+
+    // Kiểm tra nếu marker gần mép bản đồ (5% lề)
+    const bufferRatio = 0.05;
+    const [minX, minY, maxX, maxY] = extent;
+    const width = maxX - minX;
+    const height = maxY - minY;
+
+    const safeMinX = minX + bufferRatio * width;
+    const safeMaxX = maxX - bufferRatio * width;
+    const safeMinY = minY + bufferRatio * height;
+    const safeMaxY = maxY - bufferRatio * height;
+
+    let isOutOfBounds = x < safeMinX || x > safeMaxX || y < safeMinY || y > safeMaxY;
+
+    if (isOutOfBounds && !translating) {
+        translating = true;
+        view.animate({
+            center: [position[0] + 1, position[1]],
+            duration: 1000
+        }, () => translating = false);
+    }
+
+    // Chỉ xoay map nếu rotationEnabled = true
+    if (rotationEnabled) {
+        const currentRotation = view.getRotation();
+        const diff = Math.abs(((yaw - currentRotation + Math.PI) % (2 * Math.PI)) - Math.PI);
+
+        const thresholdDeg = 60;
+        const thresholdRad = thresholdDeg * Math.PI / 180;
+
+        if (diff > thresholdRad && !rotating) {
+            rotating = true;
+            view.animate({
+                rotation: -yaw,
+                duration: 1000,
+            }, () => rotating = false);
+        }
+    }
+}
+
+// Hàm để toggle chế độ xoay
+function toggleRotation() {
+    rotationEnabled = !rotationEnabled;
+    return rotationEnabled;
+}
+
+// Hàm để tải dữ liệu map
+async function loadMapData(mapType) {
+    try {
+        const mapResponse = await fetch(`static/${mapType}-map.json`);
+        const gtResponse = await fetch(`static/${mapType}-gt.json`);
+
+        currentMapData = await mapResponse.json();
+        currentGtData = await gtResponse.json();
+    } catch (error) {
+        console.error(`Error loading ${mapType} data:`, error);
+    }
+}
+
+// Hàm để chuyển đổi map
+async function switchMap(mapType) {
+    await loadMapData(mapType);
+
+    // Reset position data
+    step = 0;
+    lineData = [];
+    currentLocation = null;
+
+    await loadMap(mapType);
+}
+
+// Khởi tạo với corridor map mặc định
+async function initializeMap() {
+    await loadMapData("corridor");
+    await loadMap("corridor");
+}
+
+export { loadMap, updatePosition, toggleRotation, switchMap, initializeMap };

@@ -10,20 +10,88 @@
 </head>
 
 <body>
-  <div id="overlay-upload">
-    <form id="upload-form">
-      <h2>Chọn ảnh để tải lên</h2>
-      <input type="file" accept="image/*" id="image-input" />
-      <button type="submit">Tải lên</button>
-    </form>
+  <div id="map"></div>
+  <!-- Rotation Toggle Button -->
+  <div id="rotation-toggle-btn" class="circular-btn active" title="Toggle xoay theo hướng">
+    <svg class="triangle-icon" viewBox="0 0 24 24" width="16" height="16">
+      <path d="M12 2L22 20H2L12 2Z" fill="currentColor" />
+    </svg>
   </div>
 
-  <div id="map"></div>
+  <!-- Map Selector Dropdown -->
+  <div id="map-selector-container" class="map-selector-container">
+    <div id="map-selector-btn" class="circular-btn map-selector" title="Chọn map">
+      <span class="map-icon">🗺️</span>
+    </div>
+    <div id="map-dropdown" class="map-dropdown">
+      <div class="map-option" data-map="corridor">
+        <span class="map-option-icon">🏃</span>
+        <span class="map-option-text">Hành lang</span>
+      </div>
+      <div class="map-option" data-map="lab">
+        <span class="map-option-icon">🧪</span>
+        <span class="map-option-text">Phòng Lab</span>
+      </div>
+    </div>
+  </div>
+
   <div id="camera-popup">
-    <video id="camera-feed" muted playsinline autoplay></video>
+    <div class="camera-header">
+      <span class="camera-title">📷 Camera</span>
+    </div>
+    <div class="camera-content">
+      <video id="camera-feed" src="static/corridor.mp4" muted playsinline></video>
+    </div>
+  </div>
+
+  <!-- Sensors Display (Simple & Clear) -->
+  <div id="sensors-display" class="sensors-display">
+    <div class="sensors-compact">
+      <!-- Accelerometer -->
+      <div class="sensor-mini">
+        <div class="sensor-title">
+          <span class="sensor-icon">📐</span>
+          Gia tốc (m/s²)
+        </div>
+        <div class="sensor-values">
+          <span id="accel-x" class="accel-value">0.0</span>
+          <span id="accel-y" class="accel-value">0.0</span>
+          <span id="accel-z" class="accel-value">0.0</span>
+        </div>
+      </div>
+
+      <!-- Gyroscope -->
+      <div class="sensor-mini">
+        <div class="sensor-title">
+          <span class="sensor-icon">🌀</span>
+          Con quay (°/s)
+        </div>
+        <div class="sensor-values">
+          <span id="gyro-alpha" class="gyro-value">0°</span>
+          <span id="gyro-beta" class="gyro-value">0°</span>
+          <span id="gyro-gamma" class="gyro-value">0°</span>
+        </div>
+      </div>
+
+      <!-- Compass -->
+      <div class="sensor-mini">
+        <div class="sensor-title">
+          <span class="sensor-icon">🧭</span>
+          La bàn
+        </div>
+        <div class="sensor-values">
+          <span id="compass-heading" class="compass-value">0°</span>
+          <span id="compass-direction" class="compass-direction">Bắc</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="image-tooltip">
+    <img src="" alt="Hình ảnh" />
   </div>
   <div id="notification" class="hidden">Đây là thông báo!</div>
-  <div id="info">Hello</div>
+  <!-- <div id="info">Hello</div> -->
   <!-- <img id="query" src="static/query.jpg"> -->
   <script type="module" src="src/main.js"></script>
 </body>
