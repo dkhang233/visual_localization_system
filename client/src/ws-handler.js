@@ -2,8 +2,8 @@ import { updatePosition } from "./map-handler";
 import { showNotification } from "./ui-handler";
 
 
-const WEB_SOCKET_URL = "wss://honestly-becoming-octopus.ngrok-free.app/localize";
-// const WEB_SOCKET_URL = "ws://slam:8000/localize";
+// const WEB_SOCKET_URL = "wss://honestly-becoming-octopus.ngrok-free.app/localize";
+const WEB_SOCKET_URL = "ws://localhost:8000/localize_stream";
 let ws = new WebSocket(WEB_SOCKET_URL);
 let reconnectInterval = null;
 let currentEstimateData = null;
@@ -11,7 +11,7 @@ let currentEstimateData = null;
 function initWebSocket() {
     // Khi kết nối thành công
     ws.onopen = () => {
-        showNotification("✅ Kết nối WebSocket thành công");
+        console.log("✅ Kết nối WebSocket thành công");
         if (reconnectInterval) {
             clearInterval(reconnectInterval);
             reconnectInterval = null;
@@ -19,11 +19,12 @@ function initWebSocket() {
     };
 
     ws.onmessage = (msg) => {
-        console.log("📥 Server response:", msg.data);
         const data = JSON.parse(msg.data);
-        const pose = data.pose;
-        const id = data.id;
-        updatePosition(pose.x, pose.z, pose.yaw, id);
+        console.log("📲 Server response:", data);
+
+        // const pose = data.pose;
+        // const id = data.id;
+        // updatePosition(pose.x, pose.z, pose.yaw, id);
     };
 
     ws.onclose = () => {

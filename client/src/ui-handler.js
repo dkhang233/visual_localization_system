@@ -182,19 +182,39 @@ function sendImage(video) {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
 
+    // canvas.width = video.videoWidth;
+    // canvas.height = video.videoHeight;
+    // ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    // canvas.toBlob(blob => sendMessage(blob), 'image/jpeg', 0.5);
+    // console.log(`s📤 Sent image with ID: ${id}`);
+    // id++;
+
     let task = setInterval(() => {
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         canvas.toBlob(blob => sendMessage(blob), 'image/jpeg', 0.5);
-        console.log(`📤 Sent image with ID: ${id}`);
+        console.log(`s📤 Sent image with ID: ${id}`);
         id++;
-    }, 1000);
+    }, 5000);
 }
 
 function initCamera() {
     const video = document.getElementById("camera-feed");
 
+    // Sử dụng video từ file thay vì camera thật
+    video.src = "static/corridor.mp4";
+    video.muted = true;
+    video.loop = true;
+    video.play().then(() => {
+        showNotification("Video đã sẵn sàng", 'success', 1500);
+        sendImage(video); // Start sending images
+    }).catch((err) => {
+        console.error("Lỗi khi phát video:", err);
+        showNotification(`Lỗi video: ${err.message}`, 'error', 3000);
+    });
+
+    /* Comment tạm thời - lấy camera thật
     // Try to get rear camera first, fallback to front camera if not available
     navigator.mediaDevices.getUserMedia({
         video: { facingMode: { exact: "environment" } },
@@ -232,6 +252,7 @@ function initCamera() {
             });
         });
     });
+    */
 }
 
 function initAccelerometer() {
