@@ -11,10 +11,7 @@ import DragRotateAndZoom from 'ol/interaction/DragRotateAndZoom';
 import GeoJSON from 'ol/format/GeoJSON';
 import Point from 'ol/geom/Point';
 import Polygon from 'ol/geom/Polygon';
-import LineString from 'ol/geom/LineString';
-import { create } from 'ol/transform';
 
-const windowSize = 10;
 const labZoom = 23.4; // Zoom level for lab map
 const corridorZoom = 24.2; // Zoom level for corridor map
 const labCenter = [1.5, 0]; // Center coordinates for corridor map
@@ -22,12 +19,10 @@ const corridorCenter = [1.65, 2.5]; // Center coordinates for lab map
 
 // Data Imports
 let currentMapData = null;
-let currentGtData = null;
 
 let map;
 let vectorSource;
 let currentLocation = null;
-let lineData = [];
 let step = 0;
 let rotating = false;
 let translating = false;
@@ -170,8 +165,8 @@ async function loadMap(mapType) {
 }
 
 
-async function updatePosition(x, z, yaw, id) {
-    let position = [x, z];
+async function updatePosition(x, y, yaw, id) {
+    let position = [x, y];
 
     if (!currentLocation) {
         currentLocation = new Feature({ geometry: new Point(position) });
@@ -188,41 +183,12 @@ async function updatePosition(x, z, yaw, id) {
             })
         );
         vectorSource.addFeature(currentLocation);
-    } step++;
-    if (currentGtData && step < currentGtData.length) {
-        const prevPoint = Array.isArray(currentGtData[step - 1])
-            ? currentGtData[step - 1]
-            : [currentGtData[step - 1].x, currentGtData[step - 1].z];
-        const currentPoint = Array.isArray(currentGtData[step])
-            ? currentGtData[step]
-            : [currentGtData[step].x, currentGtData[step].z];
-        drawLine(prevPoint, currentPoint, 'red', 2);
     }
 
-    const dataLength = lineData.length;
-    if (dataLength > 0) {
-        const [prevX, prevZ] = lineData[dataLength - 1];
-        const distance = Math.hypot(position[0] - prevX, position[1] - prevZ);
-
-        if (distance > 1) {
-            return;
-        }
-
-        currentLocation.getGeometry().setCoordinates(position);
-        const icon = currentLocation.getStyle().getImage();
-        if (icon) icon.setRotation(yaw);
-        drawLine(lineData[dataLength - 1], position);
-
-        updateView(position, yaw);
-    }
-
-    lineData.push(position);
-}
-
-function drawLine(start, end, color = 'blue', width = 1) {
-    const line = new Feature({ geometry: new LineString([start, end]) });
-    line.setStyle(new Style({ stroke: new Stroke({ color, width }) }));
-    vectorSource.addFeature(line);
+    currentLocation.getGeometry().setCoordinates(position);
+    const icon = currentLocation.getStyle().getImage();
+    if (icon) icon.setRotation(yaw);
+    // updateView(position, yaw);
 }
 
 function updateView(position, yaw) {
@@ -279,10 +245,7 @@ function toggleRotation() {
 async function loadMapData(mapType) {
     try {
         const mapResponse = await fetch(`static/${mapType}-map.json`);
-        const gtResponse = await fetch(`static/${mapType}-gt.json`);
-
         currentMapData = await mapResponse.json();
-        currentGtData = await gtResponse.json();
     } catch (error) {
         console.error(`Error loading ${mapType} data:`, error);
     }
@@ -294,7 +257,6 @@ async function switchMap(mapType) {
 
     // Reset position data
     step = 0;
-    lineData = [];
     currentLocation = null;
 
     await loadMap(mapType);

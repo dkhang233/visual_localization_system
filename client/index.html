@@ -4,13 +4,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Leaflet Map Example</title>
   <link rel="stylesheet" href="node_modules/ol/ol.css">
   <link rel="stylesheet" href="styles/style.css">
 </head>
 
 <body>
   <div id="map"></div>
+
   <!-- Rotation Toggle Button -->
   <div id="rotation-toggle-btn" class="circular-btn active" title="Toggle xoay theo hướng">
     <svg class="triangle-icon" viewBox="0 0 24 24" width="16" height="16">
@@ -40,9 +40,10 @@
       <span class="camera-title">📷 Camera</span>
     </div>
     <div class="camera-content">
-      <video id="camera-feed" src="static/corridor.mp4" muted playsinline></video>
+      <video id="camera-feed" muted playsinline></video>
     </div>
   </div>
+
 
   <!-- Sensors Display (Simple & Clear) -->
   <div id="sensors-display" class="sensors-display">
@@ -74,7 +75,7 @@
       </div>
 
       <!-- Compass -->
-      <div class="sensor-mini">
+      <!-- <div class="sensor-mini">
         <div class="sensor-title">
           <span class="sensor-icon">🧭</span>
           La bàn
@@ -83,7 +84,7 @@
           <span id="compass-heading" class="compass-value">0°</span>
           <span id="compass-direction" class="compass-direction">Bắc</span>
         </div>
-      </div>
+      </div> -->
     </div>
   </div>
 
@@ -91,6 +92,69 @@
     <img src="" alt="Hình ảnh" />
   </div>
   <div id="notification" class="hidden">Đây là thông báo!</div>
+
+  <!-- Initialization Overlay -->
+  <div id="initialization-overlay" class="initialization-overlay" style="display: none;">
+    <div class="initialization-background"></div>
+    <div id="initialization-camera-popup" class="initialization-camera-popup">
+      <div class="camera-header">
+        <span class="camera-title">📷 Đang khởi tạo vị trí</span>
+      </div>
+      <div class="camera-content">
+        <video id="initialization-camera-feed" muted playsinline></video>
+      </div>
+      <div class="initialization-message">
+        <p>Hãy di chuyển camera vào chỗ dễ nhận biết để khởi tạo vị trí chính xác</p>
+        <div class="initialization-progress">
+          <div class="progress-text">Tiến độ khởi tạo: <span id="initialization-percent">0</span>%</div>
+          <div class="progress-bar">
+            <div id="initialization-progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Upload Overlay -->
+  <div id="image-upload-overlay" class="image-upload-overlay" style="display: none;">
+    <div id="exif-upload-box" class="exif-upload-box">
+      <div class="upload-content">
+        <div class="upload-icon">📷</div>
+
+        <h3 class="upload-title">Upload Camera Image</h3>
+
+        <p class="upload-description">Tải lên một ảnh chụp từ camera để trích xuất cấu hình camera, giúp quá trình định
+          vị chính xác hơn</p>
+
+        <div id="upload-zone" class="upload-zone">
+          <input type="file" id="exif-image-input" accept="image/*" class="file-input" />
+          <div class="upload-content-zone">
+            <div class="file-icon">📁</div>
+            <div class="upload-text">Chọn ảnh hoặc kéo thả vào đây</div>
+            <div class="upload-subtext">Hỗ trợ: JPG, PNG, HEIC</div>
+          </div>
+        </div>
+
+        <div id="exif-results" class="exif-results" style="display: none;">
+          <div class="exif-header">
+            <span>✅</span>
+            <span>Thông tin camera đã trích xuất</span>
+          </div>
+          <div id="exif-details" class="exif-details"></div>
+        </div>
+
+        <div id="upload-loading" class="upload-loading" style="display: none;">
+          <div class="loading-content">
+            <div class="spinner"></div>
+            <span>Đang xử lý ảnh và gửi dữ liệu...</span>
+          </div>
+        </div>
+
+        <button id="close-upload-overlay" class="close-button">Đóng</button>
+      </div>
+    </div>
+  </div>
+
   <!-- <div id="info">Hello</div> -->
   <!-- <img id="query" src="static/query.jpg"> -->
   <script type="module" src="src/main.js"></script>
