@@ -26,3 +26,17 @@ dist-ssr
 *.mp4
 
 static/images/
+
+# Python cache
+__pycache__
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+env
+venv
+ENV
+
+# Data
+Data
+data

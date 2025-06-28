@@ -21,9 +21,9 @@ def main():
     GLOBAL_DESCRIPTOR_EXTRACTOR = 'netvlad'
     MATCHER = 'superglue'
 
-    img_path = '/media/slam/Storage500GB/Minh-Khang-Workspace/hloc-glomap/data/lab/pro-lab/images' 
-    dataset_path = '/media/slam/Storage500GB/Minh-Khang-Workspace/hloc-glomap/data/lab/evaluate-pro-lab/hloc-data'
-    query_path = Path('/media/slam/Storage500GB/Minh-Khang-Workspace/hloc-glomap/data/lab/evaluate-pro-lab/query')
+    img_path = '/home/mpec/slam/visual-positioning/ml_server/data/query'
+    dataset_path = '/home/mpec/slam/visual-positioning/ml_server/data/corridor-f8-retriangulation'
+    query_path = Path('/home/mpec/slam/visual-positioning/ml_server/data/query')
 
     img_path = Path(img_path)
 
@@ -32,18 +32,18 @@ def main():
     match_features_conf = match_features.confs[MATCHER]
 
     dataset = Path(dataset_path)
-    db_global_descriptors_path = (dataset / global_descriptor_conf['output']).with_suffix('.h5')
-    db_local_features_path = (dataset / "features").with_suffix('.h5')
+    db_global_descriptors_path = (dataset / "global-feats-netvlad.h5")
+    db_local_features_path = (dataset / "feats-superpoint-n4096-r1024.h5")
 
     # Use the scaled reconstruction if it exists
     # db_reconstruction = dataset / 'scaled_sfm_reconstruction'
     # if not db_reconstruction.exists():
     #     db_reconstruction = dataset / 'sfm_reconstruction'
-    db_reconstruction = dataset / 'sparse/0'
+    db_reconstruction = dataset / 'sfm_superpoint+superglue'
     # db_image_dir = Path("/media/slam/Storage500GB/Minh-Khang-Workspace/hloc-glomap/data/lab/pro-lab/images")
 
     query_image_names = []
-    with open(query_path.parent / "query_list.txt", "r") as f:
+    with open(query_path / "query_list.txt", "r") as f:
         query_image_names = [line.strip() for line in f.readlines()]  
     
     # Query data
@@ -67,12 +67,12 @@ def main():
     )
 
     ## Use global descriptor matching to get candidate matches
-    pairs_from_retrieval.save_global_candidates_for_query(
+    pairs_from_retrieval.main(
         db_descriptors = db_global_descriptors_path,
-        query_descriptor = query_global_descriptor_path,
-        query_image_names = query_image_names,
-        num_matched = 10,
-        output_file_path = query_global_matches_path
+        descriptors = query_global_descriptor_path,
+        query_list = query_image_names,
+        num_matched = 2,
+        output = query_global_matches_path
     )
 
 
@@ -89,8 +89,8 @@ def main():
     ## Now we have global candidate and thier mathces. We use this, along with SfM reconstruction to localize the image.
     reconstruction = pycolmap.Reconstruction(db_reconstruction.__str__())
 
-    # camera = pycolmap.infer_camera_from_image(img_path / query_image_names[0])
-    camera = reconstruction.cameras[1]
+    camera = pycolmap.infer_camera_from_image(img_path / query_image_names[0])
+    # camera = reconstruction.cameras[1]
 
 
     conf = {

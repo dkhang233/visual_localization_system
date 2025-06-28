@@ -1,7 +1,7 @@
 import argparse
 from pathlib import Path
 import logging
-from hloc import (
+from third_party.hloc.hloc   import (
     extract_features,
     localize_sfm,
     logger,
@@ -10,7 +10,7 @@ from hloc import (
     pairs_from_covisibility,
     triangulation
 )
-from eval_utils import create_query_list_with_intrinsics, evaluate, create_reference_sfm, split_data
+from src.hloc_deploy.eval_utils import create_query_list_with_intrinsics, evaluate, create_reference_sfm, split_data
 
 import pdb
 
@@ -20,17 +20,18 @@ def eval_model(images,
     gt_dir,
     outputs,
     results,
+    query_list,
     ref_per_query,
     num_covis,
     num_loc
     ):
-    gt_model = gt_dir / "sparse/0"
+    gt_model = gt_dir
 
     outputs.mkdir(exist_ok=True, parents=True)
 
     sub_gt_model = outputs / "sub_gt_model"
     ref_sfm = outputs / "sfm_superpoint+superglue"
-    query_list = outputs / "query_list_with_intrinsics.txt"
+    query_list_with_intrinsics = outputs / "query_list_with_intrinsics.txt"
     sfm_pairs = outputs / f"pairs-db-covis{num_covis}.txt"
     loc_pairs = outputs / f"pairs-query-netvlad{num_loc}.txt"
 
@@ -50,18 +51,19 @@ def eval_model(images,
     matcher_conf = match_features.confs["superglue"]
     retrieval_conf = extract_features.confs["netvlad"]
 
-
-    [ref_list, test_list] = split_data(gt_model, outputs, ref_per_query)
+    if query_list is None:
+        [ref_list, query_list] = split_data(gt_model, outputs, ref_per_query)
+        
 
     # Create reference model
-    create_reference_sfm(gt_model , sub_gt_model , test_list, ext=".bin")
+    create_reference_sfm(gt_model , sub_gt_model , query_list, ext=".bin")
 
     # Create query list with intrinsics
     create_query_list_with_intrinsics(
-        gt_model, query_list, test_list, ext=".bin", image_dir=images
+        gt_model, query_list_with_intrinsics, query_list, ext=".bin"
     )
 
-    with open(test_list, "r") as f:
+    with open(query_list, "r") as f:
         query_seqs = {q.split("/")[0] for q in f.read().rstrip().split("\n")}
 
 
@@ -84,7 +86,6 @@ def eval_model(images,
         ref_sfm, sub_gt_model, images, sfm_pairs, features, sfm_matches
     )
 
-    pdb.set_trace()
 
     # Ghép các cặp ảnh cho các ảnh query
     pairs_from_retrieval.main(
@@ -93,6 +94,7 @@ def eval_model(images,
         num_loc,
         db_model=sub_gt_model,
         query_prefix=query_seqs,
+        query_list=query_list_with_intrinsics,
     )
 
     # Matching features cho các ảnh tạo query
@@ -106,7 +108,7 @@ def eval_model(images,
     # Localize các ảnh query
     localize_sfm.main(
         ref_sfm,
-        query_list,
+        query_list_with_intrinsics,
         loc_pairs,
         features,
         loc_matches,
@@ -149,10 +151,15 @@ if __name__ == "__main__":
         default=None,
         help="Path to the results file, default: outputs/result.txt",
     )
+    parser.add_argument("--query_list",
+        type=Path,
+        default=None,
+        help="Path to the query list file",
+    )
     parser.add_argument(
         "--ref_per_query",
         type=int,
-        default=4,
+        default=2,
         help="Number of reference images per query image, default: %(default)s",
     )
     parser.add_argument(
@@ -172,10 +179,13 @@ if __name__ == "__main__":
         args.gt_dir,
         args.outputs,
         args.results,
+        args.query_list,
         args.ref_per_query,
         args.num_covis,
         args.num_loc
     )
 
-# python dkhang/evaluate-model/eval_pipeline.py --images /media/slam/Storage500GB/Minh-Khang-Workspace/hloc-glomap/data/lab/pro-lab/images --gt_dir /media/slam/Storage500GB/Minh-Khang-Workspace/hloc-glomap/data/lab/pro-lab/hloc-data/colmap-superpoint_aachen-superglue --outputs /media/slam/Storage500GB/Minh-Khang-Workspace/hloc-glomap/data/lab/evaluate-pro-lab 
+# python -m src.hloc_deploy.eval_pipeline --images /home/mpec/slam/visual-positioning/ml_server/Data/hust/c7/corridor-f8-best/images --gt_dir /home/mpec/slam/visual-positioning/ml_server/Data/hust/c7/corridor-f8-best/sfm  --outputs /home/mpec/slam/visual-positioning/ml_server/data/corridor-f8-eval --query_list /home/mpec/slam/visual-positioning/ml_server/Data/hust/c7/corridor-f8-best/test_list.txt
+
+# python -m src.hloc_deploy.eval_pipeline --images /home/mpec/slam/visual-positioning/ml_server/Data/hust/lab/images --gt_dir /home/mpec/slam/visual-positioning/ml_server/data/lab/sfm_superpoint+superglue  --outputs /home/mpec/slam/visual-positioning/ml_server/data/lab-eval
 

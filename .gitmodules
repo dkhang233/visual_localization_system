@@ -1,3 +1,6 @@
 [submodule "ml_server/third_party/hloc"]
 	path = ml_server/third_party/hloc
 	url = https://github.com/dkhang233/Hierarchical-Localization.git
+[submodule "ml_server/third_party/d2s"]
+	path = ml_server/third_party/d2s
+	url = https://github.com/ais-lab/d2s.git

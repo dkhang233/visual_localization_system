@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import h5py
 import time
+import cv2
 from hloc.extract_features import resize_image
 from hloc.utils.io import read_image
 from hloc import extract_features, extractors
@@ -20,7 +21,7 @@ _default_preprocessing_conf = {
 }
 
 
-@serve.deployment(num_replicas=1, ray_actor_options={"num_cpus": 1, "num_gpus": 0.25})
+@serve.deployment(num_replicas=1, ray_actor_options={"num_cpus": 1, "num_gpus": 0.25}) 
 class ImageRetrival:
     def __init__(self, conf=retrieval_conf):
         self.conf = conf
@@ -28,11 +29,30 @@ class ImageRetrival:
         Model = dynamic_load(extractors, self.conf["model"]["name"])
         self.model = Model(self.conf["model"]).eval().to(self.device)
 
-    def _get_processed_image(self, query_dir, query_img_name, preprocessing_conf):
+    def _get_processed_image(self, query_image, preprocessing_conf):
         preprocessing_conf = {**_default_preprocessing_conf, **preprocessing_conf}
 
-        image = read_image(query_dir / query_img_name, preprocessing_conf['grayscale'])
-        image = image.astype(np.float32)
+        try:
+            # Chuyển bytes về numpy array
+            np_arr = np.frombuffer(query_image, np.uint8)
+
+            # Đọc ảnh từ mảng byte (giống như imread nhưng từ RAM)
+            if preprocessing_conf['grayscale']:
+                query_image = cv2.imdecode(np_arr, cv2.IMREAD_GRAYSCALE)
+            else:
+                query_image = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
+
+            if query_image is None:
+                raise ValueError("❌ Cannot decode image")
+
+            # BGR to RGB
+            query_image = query_image[:, :, ::-1]
+            # Sau đó có thể dùng img để hiển thị, lưu, hoặc xử lý...
+        except Exception as e:
+            print("❌ Error decoding image:", e)
+            raise Exception(f"Cannot decode image: {e}")
+
+        image = query_image.astype(np.float32)
         size = image.shape[:2][::-1]
 
         if preprocessing_conf['resize_max'] and (preprocessing_conf['resize_force']
@@ -53,15 +73,11 @@ class ImageRetrival:
         }
         return data
 
-    async def extract(self, image_path: Path) -> Path:
+    async def extract(self, query_image) -> Path:
          # Extract features
-        data = self._get_processed_image(image_path.parent, image_path.name, self.conf["preprocessing"])
-        start = time.perf_counter()
+        data = self._get_processed_image(query_image, self.conf["preprocessing"])
         with torch.no_grad():
             pred = self.model({"image": data["image"].unsqueeze(0).to(self.device, non_blocking=True)})
-        end = time.perf_counter()
-        with open(image_path.parent / "inference_time.txt", "a", encoding="utf-8") as f:
-            f.write(f"netvlad {end - start}\n")
         pred = {k: v[0].cpu().numpy() for k, v in pred.items()}
 
         pred["image_size"] = data["original_size"].numpy()

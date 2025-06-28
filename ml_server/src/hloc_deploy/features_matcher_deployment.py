@@ -11,12 +11,12 @@ from hloc.utils.io import list_h5_names
 import h5py
 import pdb
 
-from exception_handler import LocalizaionFailed
+from exception_handler import FeatureMatchingError
 
 match_conf = match_features.confs["superglue"]
-num_matched = 2
+num_loc = 5
 
-@serve.deployment(num_replicas=1, ray_actor_options={"num_cpus": 1, "num_gpus": 0.25})
+@serve.deployment(num_replicas=1, ray_actor_options={"num_cpus": 1, "num_gpus": 0.25, "memory": 4 * 1024 * 1024 * 1024})  # 4GB RAM
 class FeaturesMatcher:
     def __init__(self, conf=match_conf):
         self.conf = conf
@@ -46,11 +46,9 @@ class FeaturesMatcher:
         return dataset
 
 
-    async def match(self,image_path: Path,image_retrival_q: DeploymentResponse, image_retrival_ref: Path, features_q: DeploymentResponse, features_ref: Path) -> Path:
-        pairs_path = image_path.parent / "pairs.txt"
-
+    async def match(self,query_name,image_retrival_q: DeploymentResponse, image_retrival_ref: Path, features_q: DeploymentResponse, features_ref: Path) -> Path:
         db_names_h5 = list_h5_names(image_retrival_ref)
-        query_names_h5 = [image_path.name]
+        query_names_h5 = [query_name]
 
         if self.db_image_retrival is None:
             self.db_image_retrival = get_descriptors(db_names_h5, image_retrival_ref)
@@ -62,26 +60,19 @@ class FeaturesMatcher:
 
         # Avoid self-matching
         mask = np.array(query_names_h5)[:, None] == np.array(db_names_h5)[None]
-        pairs = pairs_from_score_matrix(sim, mask, num_select=2, min_score=0.2)
+        pairs = pairs_from_score_matrix(sim, mask, num_select=num_loc, min_score=0.2)
         pairs = [(query_names_h5[i], db_names_h5[j]) for i, j in pairs]
 
-        print(f"Found {len(pairs)} pairs.")
-        with open(pairs_path, "w") as f:
-            f.write("\n".join(" ".join([i, j]) for i, j in pairs))
+        print(f"Found {len(pairs)} pairs: {pairs}")
 
         if not features_ref.exists():
-            raise FileNotFoundError(f"Reference feature file {features_ref}.")
+            raise FeatureMatchingError(f"Reference feature file {features_ref} not found")
 
-        print(len(pairs))
         if len(pairs) == 0:
             print("Skipping the matching.")
-            raise LocalizaionFailed()
+            raise FeatureMatchingError("No valid pairs found for matching")
         
         print(f"Matching {len(pairs)} pairs.")
-        # dataset = match_features.CustomFeaturePairsDataset(pairs, features_q_res[0], features_path_ref)
-        # loader = torch.utils.data.DataLoader(
-        #     dataset, num_workers=5, batch_size=1, shuffle=False, pin_memory=True
-        # )
 
         dataset = self._preprocess_data(pairs, features_q[0], features_ref)
         local_matches = {}
@@ -91,13 +82,12 @@ class FeaturesMatcher:
                 k: v if k.startswith("image") else v.to(device, non_blocking=True)
                 for k, v in data.items()
             }
-            start = time.perf_counter()
-            print(f"Start extracting features: {start}")
+            # start = time.perf_counter()
             with torch.no_grad():
                 pred = self.model(data)
-            end = time.perf_counter()
-            with open(image_path.parent / "inference_time.txt", "a", encoding="utf-8") as f:
-                f.write(f"superglue {end - start}\n")
+            # end = time.perf_counter()
+            # with open(image_path.parent / "inference_time.txt", "a", encoding="utf-8") as f:
+            #     f.write(f"superglue {end - start}\n")
             local_matches[match_features.names_to_pair(*pairs[idx])] = pred
             del pred
             

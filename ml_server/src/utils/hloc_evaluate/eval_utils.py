@@ -73,17 +73,17 @@ def create_query_list_with_intrinsics(
         camera = cameras[image.camera_id]
         w, h, params = camera.width, camera.height, camera.params
 
-        # if image_dir is not None:
-        #     # Check the original image size and rescale the camera intrinsics
-        #     img = cv2.imread(str(image_dir / name))
-        #     assert img is not None, image_dir / name
-        #     h_orig, w_orig = img.shape[:2]
-        #     # assert camera.model == "SIMPLE_RADIAL"
-        #     sx = w_orig / w
-        #     sy = h_orig / h
-        #     assert sx == sy, (sx, sy)
-        #     w, h = w_orig, h_orig
-        #     params = params * np.array([sx, sx, sy, 1.0])
+        if image_dir is not None:
+            # Check the original image size and rescale the camera intrinsics
+            img = cv2.imread(str(image_dir / name))
+            assert img is not None, image_dir / name
+            h_orig, w_orig = img.shape[:2]
+            # assert camera.model == "SIMPLE_RADIAL"
+            sx = w_orig / w
+            sy = h_orig / h
+            assert sx == sy, (sx, sy)
+            w, h = w_orig, h_orig
+            params = params * np.array([sx, sx, sy, 1.0])
 
         p = [name, camera.model, w, h] + params.tolist()
         data.append(" ".join(map(str, p)))
@@ -222,5 +222,6 @@ def split_data(
     with open(query_file, "w") as f:
         for i in range(len(query_list)):
             f.write(f"{query_list[i]}\n")
+    return db_file, query_file
 
 
