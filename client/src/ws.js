@@ -1,4 +1,4 @@
-import { showNotification, processInitializationResult, isInitializationActive } from "./ui";
+import { showNotification } from "./ui";
 import { compareAndCorrectPosition } from "./sensors";
 import { updatePosition } from "./map";
 
@@ -9,6 +9,7 @@ const WS_URL = import.meta.env.VITE_WS_URL;
 let ws = new WebSocket(WS_URL);
 let reconnectInterval = null;
 let initialized = false;
+let localizeErrorCount = 0;
 
 // Xử lý các loại lỗi từ server
 function handleServerError(errorData) {
@@ -116,43 +117,29 @@ function initWebSocket() {
             // Xử lý dữ liệu thành công
             const localizeResult = data.data;
             if (localizeResult && localizeResult.x !== undefined && localizeResult.y !== undefined) {
-                // Check if initialization is active
-                if (isInitializationActive()) {
-                    // Process initialization result
-                    const initializationComplete = processInitializationResult(
-                        localizeResult.x,
-                        localizeResult.y,
-                        localizeResult.yaw || 0
-                    );
+                // Sử dụng sensor fusion để điều chỉnh vị trí
+                // const correctedPosition = compareAndCorrectPosition({
+                //     x: localizeResult.x,
+                //     y: localizeResult.y,
+                //     yaw: localizeResult.yaw || 0
+                // });
 
-                    // Update position regardless of initialization status
-                    updatePosition(localizeResult.x, localizeResult.y, localizeResult.yaw, 0);
+                // Cập nhật vị trí trên map với vị trí đã hiệu chỉnh
+                updatePosition(localizeResult.x, localizeResult.y, localizeResult.yaw, 0);
 
-                    if (initializationComplete) {
-                        console.log(`🎯 Initialization completed successfully`);
-                    } else {
-                        console.log(`🎯 Initialization in progress: x=${localizeResult.x.toFixed(2)}, y=${localizeResult.y.toFixed(2)}, yaw=${localizeResult.yaw.toFixed(1)}°`);
-                    }
-                } else {
-                    // Normal operation - not in initialization mode
-                    // Sử dụng hàm so sánh và hiệu chỉnh vị trí
-                    // const correctedPosition = compareAndCorrectPosition({
-                    //     x: localizeResult.x,
-                    //     y: localizeResult.y,
-                    //     yaw: localizeResult.yaw || 0
-                    // });
+                console.log(`🎯 Vị trí hiệu chỉnh: x=${correctedPosition.x.toFixed(2)}, y=${correctedPosition.y.toFixed(2)}, yaw=${correctedPosition.yaw.toFixed(1)}°`);
+            }
 
-                    // Cập nhật vị trí trên map với vị trí đã hiệu chỉnh
-                    updatePosition(localizeResult.x, localizeResult.y, localizeResult.yaw, 0);
-
-                    console.log(`🎯 Vị trí hiệu chỉnh: x=${localizeResult.x.toFixed(2)}, y=${localizeResult.y.toFixed(2)}, yaw=${localizeResult.yaw.toFixed(1)}°`);
+            else {
+                localizeErrorCount++;
+                if (localizeErrorCount >= 5) {
+                    // showNotification("Dữ liệu định vị không hợp lệ", "warning");
+                    localizeErrorCount = 0; // Reset sau khi thông báo
                 }
-            } else {
-                showNotification("Dữ liệu định vị không hợp lệ", "warning");
             }
         } catch (error) {
             console.error("❌ Error parsing server response:", error);
-            showNotification("Lỗi xử lý dữ liệu từ server", "error");
+            // showNotification("Lỗi xử lý dữ liệu từ server", "error");
         }
     };
 

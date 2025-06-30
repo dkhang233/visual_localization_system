@@ -257,12 +257,7 @@ function createImageUploadOverlay() {
     overlay.onclick = (e) => {
         if (e.target === overlay) {
             overlay.style.display = 'none';
-            initCamera().then(() => {
-                // Start initialization process after camera is ready
-                setTimeout(() => {
-                    startInitialization();
-                }, 1000);
-            });
+            initCamera();
         }
     };
 
@@ -271,12 +266,7 @@ function createImageUploadOverlay() {
     if (closeBtn) {
         closeBtn.onclick = () => {
             overlay.style.display = 'none';
-            initCamera().then(() => {
-                // Start initialization process after camera is ready
-                setTimeout(() => {
-                    startInitialization();
-                }, 1000);
-            });
+            initCamera();
         };
     }
 
@@ -356,18 +346,9 @@ function createImageUploadOverlay() {
                 // Gửi dữ liệu đến API
                 await sendCameraInfo(exifData).then((res) => {
                     overlay.style.display = 'none';
-                    initCamera().then(() => {
-                        // Start initialization process after camera is ready
-                        setTimeout(() => {
-                            startInitialization();
-                        }, 1000);
-                    });
+                    initCamera();
                     showNotification('Thông tin camera đã được gửi thành công!', 'success', 3000);
                 });
-
-                // Hiển thị kết quả
-                // displayExifResults(exifData);
-                // showNotification('Thông tin camera đã được gửi thành công!', 'success', 3000);
             } else {
                 showNotification('Không tìm thấy thông tin EXIF trong ảnh', 'warning', 3000);
             }
@@ -501,186 +482,7 @@ function initUI() {
     initRotationToggle();
 }
 
-// Initialization system variables
-let initializationActive = false;
-let initializationAttempts = 0;
-let initializationSuccesses = 0;
-let initializationPositions = [];
-const INITIALIZATION_TARGET_SUCCESSES = 3;
-const INITIALIZATION_MAX_ATTEMPTS = 10;
-const POSITION_SIMILARITY_THRESHOLD = 0.5; // meters
-
-/**
- * Start the initialization process
- */
-function startInitialization() {
-    initializationActive = true;
-    initializationAttempts = 0;
-    initializationSuccesses = 0;
-    initializationPositions = [];
-
-    showInitializationOverlay();
-    updateInitializationProgress();
-}
-
-/**
- * Show the initialization overlay
- */
-function showInitializationOverlay() {
-    const overlay = document.getElementById('initialization-overlay');
-    const cameraPopup = document.getElementById('camera-popup');
-    const initCameraFeed = document.getElementById('initialization-camera-feed');
-    const originalCameraFeed = document.getElementById('camera-feed');
-
-    if (!overlay) {
-        console.error('Initialization overlay not found');
-        return;
-    }
-
-    // Hide original camera popup
-    cameraPopup.style.display = 'none';
-
-    // Copy camera stream to initialization feed
-    if (originalCameraFeed.srcObject) {
-        initCameraFeed.srcObject = originalCameraFeed.srcObject;
-    } else if (originalCameraFeed.src) {
-        // For video file sources
-        initCameraFeed.src = originalCameraFeed.src;
-        initCameraFeed.muted = true;
-        initCameraFeed.loop = true;
-        initCameraFeed.play().catch(err => console.log('Error playing initialization video:', err));
-    }
-
-    // Show initialization overlay
-    overlay.style.display = 'flex';
-
-    console.log('🎯 Initialization started');
-}
-
-/**
- * Hide the initialization overlay and restore normal camera
- */
-function hideInitializationOverlay() {
-    const overlay = document.getElementById('initialization-overlay');
-    const cameraPopup = document.getElementById('camera-popup');
-    const initCameraFeed = document.getElementById('initialization-camera-feed');
-
-    // Hide initialization overlay
-    overlay.style.display = 'none';
-
-    // Show original camera popup
-    cameraPopup.style.display = 'block';
-
-    // Clear initialization camera feed
-    if (initCameraFeed.srcObject) {
-        initCameraFeed.srcObject = null;
-    } else if (initCameraFeed.src) {
-        initCameraFeed.pause();
-        initCameraFeed.src = '';
-    }
-
-    console.log('✅ Initialization completed successfully');
-}
-
-/**
- * Update initialization progress display
- */
-function updateInitializationProgress() {
-    const percentElement = document.getElementById('initialization-percent');
-    const progressFill = document.getElementById('initialization-progress-fill');
-
-    if (percentElement) {
-        const progressPercent = Math.round((initializationSuccesses / INITIALIZATION_TARGET_SUCCESSES) * 100);
-        percentElement.textContent = progressPercent;
-    }
-
-    if (progressFill) {
-        const progressPercent = (initializationSuccesses / INITIALIZATION_TARGET_SUCCESSES) * 100;
-        progressFill.style.width = `${progressPercent}%`;
-    }
-}
-
-/**
- * Check if a position is similar to previous successful positions
- */
-function isPositionSimilar(newPos, existingPositions) {
-    if (existingPositions.length === 0) return false;
-
-    return existingPositions.some(pos => {
-        const distance = Math.sqrt(
-            Math.pow(newPos.x - pos.x, 2) +
-            Math.pow(newPos.y - pos.y, 2)
-        );
-        return distance <= POSITION_SIMILARITY_THRESHOLD;
-    });
-}
-
-/**
- * Process a positioning result during initialization
- */
-function processInitializationResult(x, y, yaw) {
-    if (!initializationActive) return false;
-
-    initializationAttempts++;
-    const newPosition = { x, y, yaw };
-
-    console.log(`🎯 Initialization attempt ${initializationAttempts}: x=${x.toFixed(2)}, y=${y.toFixed(2)}`);
-
-    // Check if this position is similar to previous successful ones
-    const isSimilar = isPositionSimilar(newPosition, initializationPositions);
-
-    if (isSimilar || initializationPositions.length === 0) {
-        initializationSuccesses++;
-        initializationPositions.push(newPosition);
-
-        console.log(`✅ Initialization success ${initializationSuccesses}/${INITIALIZATION_TARGET_SUCCESSES}`);
-
-        updateInitializationProgress();
-
-        // Check if initialization is complete
-        if (initializationSuccesses >= INITIALIZATION_TARGET_SUCCESSES) {
-            initializationActive = false;
-            hideInitializationOverlay();
-            showNotification("Khởi tạo vị trí thành công!", "success", 2000);
-            return true;
-        }
-    } else {
-        console.log(`❌ Position not similar to previous successful positions`);
-        showNotification("Vị trí không ổn định, hãy thử lại", "warning", 1500);
-    }
-
-    // Check if we've exceeded max attempts
-    if (initializationAttempts >= INITIALIZATION_MAX_ATTEMPTS) {
-        initializationActive = false;
-        hideInitializationOverlay();
-        showNotification("Không thể khởi tạo vị trí ổn định. Hãy thử lại sau.", "error", 3000);
-        return false;
-    }
-
-    return false;
-}
-
-/**
- * Check if initialization is currently active
- */
-function isInitializationActive() {
-    return initializationActive;
-}
-
-/**
- * Reset initialization state
- */
-function resetInitialization() {
-    initializationActive = false;
-    initializationAttempts = 0;
-    initializationSuccesses = 0;
-    initializationPositions = [];
-    hideInitializationOverlay();
-}
-
-
-
-export { initUI, showNotification, createImageUploadOverlay, startInitialization, isInitializationActive, resetInitialization, processInitializationResult };
+export { initUI, showNotification, createImageUploadOverlay };
 
 
 

@@ -11,6 +11,8 @@ import DragRotateAndZoom from 'ol/interaction/DragRotateAndZoom';
 import GeoJSON from 'ol/format/GeoJSON';
 import Point from 'ol/geom/Point';
 import Polygon from 'ol/geom/Polygon';
+import LineString from 'ol/geom/LineString';
+import { showNotification } from './ui';
 
 const labZoom = 23.4; // Zoom level for lab map
 const corridorZoom = 24.2; // Zoom level for corridor map
@@ -24,9 +26,11 @@ let map;
 let vectorSource;
 let currentLocation = null;
 let step = 0;
+let lineData = [];
 let rotating = false;
 let translating = false;
 let rotationEnabled = true; // Biến để kiểm soát xoay map
+let rejectedPositionsNum = 1; // Biến để đếm số lần từ chối vị trí
 
 const styleMap = {
     room: createFillStyle('rgba(255, 255, 255, 1)', 'black', 2),
@@ -185,10 +189,38 @@ async function updatePosition(x, y, yaw, id) {
         vectorSource.addFeature(currentLocation);
     }
 
-    currentLocation.getGeometry().setCoordinates(position);
-    const icon = currentLocation.getStyle().getImage();
-    if (icon) icon.setRotation(yaw);
+
+    const dataLength = lineData.length;
+    if (dataLength > 0) {
+        const [prevX, prevZ] = lineData[dataLength - 1];
+        const distance = Math.hypot(position[0] - prevX, position[1] - prevZ);
+
+        if (distance > 0.25 * rejectedPositionsNum) {
+            showNotification(`Hãy chậm lại chút (${distance.toFixed(2)}  > ${0.25 * rejectedPositionsNum})`, "warning");
+            rejectedPositionsNum++;
+            return;
+        }
+
+        currentLocation.getGeometry().setCoordinates(position);
+        const icon = currentLocation.getStyle().getImage();
+        if (icon) icon.setRotation(yaw);
+        drawLine(lineData[dataLength - 1], position);
+
+        updateView(position, yaw);
+    }
+
+    lineData.push(position);
+
+    // currentLocation.getGeometry().setCoordinates(position);
+    // const icon = currentLocation.getStyle().getImage();
+    // if (icon) icon.setRotation(yaw);
     // updateView(position, yaw);
+}
+
+function drawLine(start, end, color = 'blue', width = 1) {
+    const line = new Feature({ geometry: new LineString([start, end]) });
+    line.setStyle(new Style({ stroke: new Stroke({ color, width }) }));
+    vectorSource.addFeature(line);
 }
 
 function updateView(position, yaw) {
@@ -217,20 +249,43 @@ function updateView(position, yaw) {
         }, () => translating = false);
     }
 
-    // Chỉ xoay map nếu rotationEnabled = true
-    if (rotationEnabled) {
+    // Chỉ xoay map nếu rotationEnabled = true và yaw hợp lệ
+    if (rotationEnabled && yaw !== undefined && yaw !== null && !isNaN(yaw)) {
         const currentRotation = view.getRotation();
-        const diff = Math.abs(((yaw - currentRotation + Math.PI) % (2 * Math.PI)) - Math.PI);
+        const targetRotation = -yaw; // Đảo chiều để map xoay đúng
 
-        const thresholdDeg = 60;
+        // Chuẩn hóa góc xoay về khoảng [-π, π]
+        const normalizeAngle = (angle) => {
+            while (angle > Math.PI) angle -= 2 * Math.PI;
+            while (angle < -Math.PI) angle += 2 * Math.PI;
+            return angle;
+        };
+
+        const normalizedCurrent = normalizeAngle(currentRotation);
+        const normalizedTarget = normalizeAngle(targetRotation);
+
+        // Tính toán sự khác biệt góc ngắn nhất
+        let diff = normalizedTarget - normalizedCurrent;
+        if (diff > Math.PI) diff -= 2 * Math.PI;
+        if (diff < -Math.PI) diff += 2 * Math.PI;
+
+        const diffAbs = Math.abs(diff);
+
+        // Giảm threshold xuống 10 độ để phản hồi nhanh hơn
+        const thresholdDeg = 10;
         const thresholdRad = thresholdDeg * Math.PI / 180;
 
-        if (diff > thresholdRad && !rotating) {
+        console.log(`🧭 Rotation debug: current=${(normalizedCurrent * 180 / Math.PI).toFixed(1)}°, target=${(normalizedTarget * 180 / Math.PI).toFixed(1)}°, diff=${(diffAbs * 180 / Math.PI).toFixed(1)}°, threshold=${thresholdDeg}°, rotating=${rotating}`);
+
+        if (diffAbs > thresholdRad && !rotating) {
             rotating = true;
             view.animate({
-                rotation: -yaw,
-                duration: 1000,
-            }, () => rotating = false);
+                rotation: targetRotation,
+                duration: 800, // Giảm thời gian animation cho phản hồi nhanh hơn
+            }, () => {
+                rotating = false;
+                console.log('✅ Rotation animation completed');
+            });
         }
     }
 }
@@ -238,7 +293,17 @@ function updateView(position, yaw) {
 // Hàm để toggle chế độ xoay
 function toggleRotation() {
     rotationEnabled = !rotationEnabled;
+    console.log(`🔄 Rotation toggled: ${rotationEnabled ? 'ENABLED' : 'DISABLED'}`);
     return rotationEnabled;
+}
+
+// Hàm debug để kiểm tra trạng thái
+function getRotationStatus() {
+    return {
+        enabled: rotationEnabled,
+        rotating: rotating,
+        translating: translating
+    };
 }
 
 // Hàm để tải dữ liệu map
@@ -255,11 +320,17 @@ async function loadMapData(mapType) {
 async function switchMap(mapType) {
     await loadMapData(mapType);
 
-    // Reset position data
+    // Reset tất cả trạng thái và dữ liệu vị trí
     step = 0;
     currentLocation = null;
+    lineData = [];
+    rotating = false;
+    translating = false;
+    rejectedPositionsNum = 1;
 
     await loadMap(mapType);
+
+    console.log(`🗺️ Switched to ${mapType} map, rotation enabled: ${rotationEnabled}`);
 }
 
 // Khởi tạo với corridor map mặc định
@@ -268,4 +339,4 @@ async function initializeMap() {
     await loadMap("corridor");
 }
 
-export { loadMap, updatePosition, toggleRotation, switchMap, initializeMap };
+export { loadMap, updatePosition, toggleRotation, switchMap, initializeMap, getRotationStatus };

@@ -1,6 +1,8 @@
 import { sendMessage } from "./ws";
 import { showNotification } from "./ui";
 
+
+const IMAGE_QUALITY = 0.7; // Chất lượng hình ảnh (0.0 - 1.0)
 const video = document.getElementById("camera-feed");
 
 let id = 0; // Unique ID for each message
@@ -40,70 +42,158 @@ function initSensors() {
     initGyroscope();
 
     // Initialize compass
-    initCompass();
+    // initCompass();
 }
 
 function initCamera() {
-    return new Promise((resolve) => {
-        // Sử dụng video từ file thay vì camera thật
-        video.src = "static/corridor.mp4";
-        video.muted = true;
-        video.loop = true;
+    console.log('📷 Initializing camera...');
 
-        // Wait for video to be ready then start camera
-        video.addEventListener('loadeddata', () => {
-            startCamera();
-            resolve();
-        }, { once: true });
+    // return new Promise((resolve) => {
+    //     // Sử dụng video từ file thay vì camera thật
+    //     video.src = "static/corridor.mp4";
+    //     video.muted = true;
+    //     video.loop = true;
 
-        // Start loading the video
-        video.load();
-    });
+    //     // Wait for video to be ready then start camera
+    //     video.addEventListener('loadeddata', () => {
+    //         startCamera();
+    //         resolve();
+    //     }, { once: true });
+
+    //     // Start loading the video
+    //     video.load();
+    // });
+
+    // Ensure video element has required attributes
+    video.muted = true;
+    video.playsInline = true;
+    video.autoplay = true;
 
     // Try to get rear camera first, fallback to front camera if not available
-    // navigator.mediaDevices.getUserMedia({
-    //     video: { facingMode: { exact: "environment" } },
-    //     audio: false
-    // }).then((stream) => {
-    //     video.srcObject = stream;
-    //     startCamera();
-    //     showNotification("Camera đã sẵn sàng", 'success', 1500);
-    // }).catch((err) => {
-    //     console.warn("Không thể truy cập camera sau, thử camera trước:", err);
-    //     // Fallback to front camera
-    //     navigator.mediaDevices.getUserMedia({
-    //         video: { facingMode: "user" },
-    //         audio: false
-    //     }).then((stream) => {
-    //         video.srcObject = stream;
-    //         startCamera();
-    //         showNotification("Đang sử dụng camera trước", 'warning', 2000);
-    //     }).catch((fallbackErr) => {
-    //         console.error("Không thể truy cập bất kỳ camera nào:", fallbackErr);
-    //         // Try with basic video constraints
-    //         navigator.mediaDevices.getUserMedia({
-    //             video: true,
-    //             audio: false
-    //         }).then((stream) => {
-    //             video.srcObject = stream;
-    //             startCamera();
-    //             showNotification("Camera đã sẵn sàng", 'success', 1500);
-    //         }).catch((finalErr) => {
-    //             console.error("Lỗi:", finalErr);
-    //             showNotification(`Lỗi camera: ${finalErr.message}`, 'error', 3000);
-    //         });
-    //     });
-    // });
+    return new Promise((resolve, reject) => {
+        console.log('📱 Trying to access rear camera...');
+
+        navigator.mediaDevices.getUserMedia({
+            video: {
+                facingMode: { exact: "environment" },
+                // width: { ideal: 1280 },
+                // height: { ideal: 720 }
+            },
+            audio: false
+        }).then((stream) => {
+            console.log('✅ Rear camera accessed successfully');
+            video.srcObject = stream;
+
+            // Wait for video metadata to load
+            video.addEventListener('loadedmetadata', () => {
+                console.log('📹 Video metadata loaded, starting camera...');
+                startCamera();
+                showNotification("Camera sau đã sẵn sàng", 'success', 1500);
+                resolve();
+            }, { once: true });
+
+        }).catch((err) => {
+            console.warn("❌ Không thể truy cập camera sau, thử camera trước:", err);
+
+            // Fallback to front camera
+            navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: "user",
+                    // width: { ideal: 1280 },
+                    // height: { ideal: 720 }
+                },
+                audio: false
+            }).then((stream) => {
+                console.log('✅ Front camera accessed successfully');
+                video.srcObject = stream;
+
+                // Wait for video metadata to load
+                video.addEventListener('loadedmetadata', () => {
+                    console.log('📹 Video metadata loaded, starting camera...');
+                    startCamera();
+                    showNotification("Đang sử dụng camera trước", 'warning', 2000);
+                    resolve();
+                }, { once: true });
+
+            }).catch((fallbackErr) => {
+                console.error("❌ Không thể truy cập camera trước, thử constraints cơ bản:", fallbackErr);
+
+                // Try with basic video constraints
+                navigator.mediaDevices.getUserMedia({
+                    video: {
+                        // width: { ideal: 1280 },
+                        // height: { ideal: 720 }
+                    },
+                    audio: false
+                }).then((stream) => {
+                    console.log('✅ Basic camera accessed successfully');
+                    video.srcObject = stream;
+
+                    // Wait for video metadata to load
+                    video.addEventListener('loadedmetadata', () => {
+                        console.log('📹 Video metadata loaded, starting camera...');
+                        startCamera();
+                        showNotification("Camera đã sẵn sàng", 'success', 1500);
+                        resolve();
+                    }, { once: true });
+
+                }).catch((finalErr) => {
+                    console.error("🔥 Không thể truy cập bất kỳ camera nào:", finalErr);
+                    showNotification(`Lỗi camera: ${finalErr.message}`, 'error', 3000);
+                    reject(finalErr);
+                });
+            });
+        });
+    });
 }
 
 function startCamera() {
-    video.play().catch((err) => {
-        console.error("Lỗi khi phát video:", err);
-    });
+    console.log('🎬 Starting camera playback...');
+
+    // Ensure video properties are set correctly
+    video.muted = true;
+    video.playsInline = true;
+
+    // Start video playback
+    const playPromise = video.play();
+
+    if (playPromise !== undefined) {
+        playPromise.then(() => {
+            console.log('✅ Video playback started successfully');
+            setupImageCapture();
+        }).catch((err) => {
+            console.error("❌ Lỗi khi phát video:", err);
+
+            // Try again after a short delay
+            // setTimeout(() => {
+            //     console.log('🔄 Retrying video playback...');
+            //     video.play().then(() => {
+            //         console.log('✅ Video playback retry successful');
+            //         setupImageCapture();
+            //     }).catch(retryErr => {
+            //         console.error('🔥 Video playback retry failed:', retryErr);
+            //     });
+            // }, 500);
+        });
+    } else {
+        // Older browsers might not return a promise
+        setupImageCapture();
+    }
+}
+
+function setupImageCapture() {
+    console.log('📸 Setting up image capture...');
+
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
 
     let task = setInterval(() => {
+        // Check if video is actually playing
+        if (video.videoWidth === 0 || video.videoHeight === 0) {
+            console.warn('⚠️ Video dimensions not available yet');
+            return;
+        }
+
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -115,21 +205,16 @@ function startCamera() {
         }
 
         canvas.toBlob(blob => {
-            // Gửi ảnh cùng với dữ liệu sensor
-            const imageData = {
-                image: blob,
-                sensorData: {
-                    ...sensorData,
-                    timestamp: currentTime,
-                    predictedPosition: { ...positionData.lastSensorPosition }
-                }
-            };
-            sendMessage(blob);
+            if (blob) {
+                sendMessage(blob);
 
-            // Lưu thời gian gửi ảnh
-            positionData.lastImageTime = currentTime;
-            console.log(`📤 Sent image with ID: ${id}, Predicted position:`, positionData.lastSensorPosition);
-        }, 'image/jpeg', 0.5);
+                // Lưu thời gian gửi ảnh
+                positionData.lastImageTime = currentTime;
+                console.log(`📤 Sent image with ID: ${id}, Predicted position:`, positionData.lastSensorPosition);
+            } else {
+                console.warn('⚠️ Failed to create image blob');
+            }
+        }, 'image/jpeg', IMAGE_QUALITY);
 
         id++;
     }, 1000);
@@ -164,12 +249,12 @@ function startAccelerometer() {
     let gravity = { x: 0, y: 0, z: 0 };
 
     window.addEventListener('devicemotion', (event) => {
-        if (event.accelerationIncludingGravity) {
+        if (event.acceleration) {
             const currentTime = Date.now();
             const rawAccel = {
-                x: event.accelerationIncludingGravity.x || 0,
-                y: event.accelerationIncludingGravity.y || 0,
-                z: event.accelerationIncludingGravity.z || 0
+                x: event.acceleration.x || 0,
+                y: event.acceleration.y || 0,
+                z: event.acceleration.z || 0
             };
 
             // Áp dụng bộ lọc low-pass để tách trọng lực
@@ -245,57 +330,57 @@ function startGyroscope() {
     });
 }
 
-function initCompass() {
-    if ('DeviceOrientationEvent' in window) {
-        // Request permission for iOS 13+
-        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-            DeviceOrientationEvent.requestPermission()
-                .then(response => {
-                    if (response === 'granted') {
-                        startCompass();
-                    }
-                })
-                .catch(err => {
-                    console.error('Compass permission request failed:', err);
-                });
-        } else {
-            // Android or older iOS
-            startCompass();
-        }
-    }
-}
+// function initCompass() {
+//     if ('DeviceOrientationEvent' in window) {
+//         // Request permission for iOS 13+
+//         if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+//             DeviceOrientationEvent.requestPermission()
+//                 .then(response => {
+//                     if (response === 'granted') {
+//                         startCompass();
+//                     }
+//                 })
+//                 .catch(err => {
+//                     console.error('Compass permission request failed:', err);
+//                 });
+//         } else {
+//             // Android or older iOS
+//             startCompass();
+//         }
+//     }
+// }
 
-function startCompass() {
-    const compassHeading = document.getElementById('compass-heading');
-    const compassDirection = document.getElementById('compass-direction');
+// function startCompass() {
+//     const compassHeading = document.getElementById('compass-heading');
+//     const compassDirection = document.getElementById('compass-direction');
 
-    window.addEventListener('deviceorientationabsolute', (event) => {
-        if (event.alpha !== null) {
-            // Convert to compass heading (0° = North, 90° = East, etc.)
-            let heading = 360 - event.alpha;
-            if (heading >= 360) heading -= 360;
+//     window.addEventListener('deviceorientationabsolute', (event) => {
+//         if (event.alpha !== null) {
+//             // Convert to compass heading (0° = North, 90° = East, etc.)
+//             let heading = 360 - event.alpha;
+//             if (heading >= 360) heading -= 360;
 
-            compassHeading.textContent = Math.round(heading) + '°';
+//             compassHeading.textContent = Math.round(heading) + '°';
 
-            // Show cardinal direction
-            const directions = ['Bắc', 'Đông bắc', 'Đông', 'Đông nam', 'Nam', 'Tây nam', 'Tây', 'Tây bắc'];
-            const directionIndex = Math.round(heading / 45) % 8;
-            compassDirection.textContent = directions[directionIndex];
-        }
-    });
+//             // Show cardinal direction
+//             const directions = ['Bắc', 'Đông bắc', 'Đông', 'Đông nam', 'Nam', 'Tây nam', 'Tây', 'Tây bắc'];
+//             const directionIndex = Math.round(heading / 45) % 8;
+//             compassDirection.textContent = directions[directionIndex];
+//         }
+//     });
 
-    // Fallback for devices without absolute orientation
-    window.addEventListener('deviceorientation', (event) => {
-        if (event.alpha !== null && !compassHeading.textContent.includes('°')) {
-            let heading = event.alpha;
-            compassHeading.textContent = Math.round(heading) + '°';
+//     // Fallback for devices without absolute orientation
+//     window.addEventListener('deviceorientation', (event) => {
+//         if (event.alpha !== null && !compassHeading.textContent.includes('°')) {
+//             let heading = event.alpha;
+//             compassHeading.textContent = Math.round(heading) + '°';
 
-            const directions = ['Bắc', 'Đông bắc', 'Đông', 'Đông nam', 'Nam', 'Tây nam', 'Tây', 'Tây bắc'];
-            const directionIndex = Math.round(heading / 45) % 8;
-            compassDirection.textContent = directions[directionIndex];
-        }
-    });
-}
+//             const directions = ['Bắc', 'Đông bắc', 'Đông', 'Đông nam', 'Nam', 'Tây nam', 'Tây', 'Tây bắc'];
+//             const directionIndex = Math.round(heading / 45) % 8;
+//             compassDirection.textContent = directions[directionIndex];
+//         }
+//     });
+// }
 
 // Tính toán vị trí từ dữ liệu sensor
 function updateSensorPosition(currentTime) {
@@ -533,8 +618,8 @@ export {
     initCamera,
     initAccelerometer,
     initGyroscope,
-    initCompass,
     startCamera,
+    setupImageCapture,
     compareAndCorrectPosition,
     resetSensorData,
     updateSensorFusionUI
