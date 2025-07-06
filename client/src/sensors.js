@@ -59,41 +59,6 @@ function initCamera() {
         // Start loading the video
         video.load();
     });
-
-    // Try to get rear camera first, fallback to front camera if not available
-    // navigator.mediaDevices.getUserMedia({
-    //     video: { facingMode: { exact: "environment" } },
-    //     audio: false
-    // }).then((stream) => {
-    //     video.srcObject = stream;
-    //     startCamera();
-    //     showNotification("Camera đã sẵn sàng", 'success', 1500);
-    // }).catch((err) => {
-    //     console.warn("Không thể truy cập camera sau, thử camera trước:", err);
-    //     // Fallback to front camera
-    //     navigator.mediaDevices.getUserMedia({
-    //         video: { facingMode: "user" },
-    //         audio: false
-    //     }).then((stream) => {
-    //         video.srcObject = stream;
-    //         startCamera();
-    //         showNotification("Đang sử dụng camera trước", 'warning', 2000);
-    //     }).catch((fallbackErr) => {
-    //         console.error("Không thể truy cập bất kỳ camera nào:", fallbackErr);
-    //         // Try with basic video constraints
-    //         navigator.mediaDevices.getUserMedia({
-    //             video: true,
-    //             audio: false
-    //         }).then((stream) => {
-    //             video.srcObject = stream;
-    //             startCamera();
-    //             showNotification("Camera đã sẵn sàng", 'success', 1500);
-    //         }).catch((finalErr) => {
-    //             console.error("Lỗi:", finalErr);
-    //             showNotification(`Lỗi camera: ${finalErr.message}`, 'error', 3000);
-    //         });
-    //     });
-    // });
 }
 
 function startCamera() {

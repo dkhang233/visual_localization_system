@@ -11,7 +11,6 @@ from ray import serve
 from ray.serve.handle import DeploymentHandle
 import time
 import json
-import base64
 from io import BytesIO
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -34,7 +33,7 @@ from exception_handler import (
 
 app = FastAPI()
 
-# ✅ Cấu hình CORS
+# CORS middleware configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "https://honestly-becoming-octopus.ngrok-free.app"],  # ✅ frontend domain
@@ -62,11 +61,9 @@ class Ingress:
         width: int
         height: int
 
+    # Handle camera intrinsics 
     @app.post("/camera")
     async def receive_camera_info(self, req: CameraRequest):
-        """
-        Xử lý thông tin camera được gửi từ client
-        """
         try:
             camera_info = {
                 "focal_length": req.focal_length,
@@ -74,7 +71,6 @@ class Ingress:
                 "height": req.height,
             }
 
-            # Lưu thông tin camera vào biến instance
             self.camera_model = camera_info
             
             return JSONResponse(content={
@@ -88,7 +84,7 @@ class Ingress:
             }, status_code=500)
         
     # WebSocket endpoint for real-time localization (1fps)
-    @app.websocket("/localize_stream")
+    @app.websocket("/localize")
     async def localize_stream(self, websocket: WebSocket):
         await websocket.accept()
         print("WebSocket connection established for localization streaming")
@@ -115,7 +111,7 @@ class Ingress:
                                 continue
                                 
                         except json.JSONDecodeError:
-                            print("❌ Invalid JSON received")
+                            print("Invalid JSON received")
                             continue
                             
                     elif "bytes" in message:
@@ -125,24 +121,23 @@ class Ingress:
                         
                         # Save the received image data
                         # Create folder structure
-                        folder_path = os.path.join("data", "stream_images", date.today().strftime("%Y-%m-%d"))
-                        if not os.path.exists(folder_path):
-                            os.makedirs(folder_path)
+                        # folder_path = os.path.join("data", "stream_images", date.today().strftime("%Y-%m-%d"))
+                        # if not os.path.exists(folder_path):
+                        #     os.makedirs(folder_path)
                         
                         # Save image with unique filename
-                        image_filename = f"stream_{uuid.uuid4()}.jpg"
-                        image_path = os.path.join(folder_path, image_filename)
+                        # image_filename = f"stream_{uuid.uuid4()}.jpg"
+                        # image_path = os.path.join(folder_path, image_filename)
                         
-                        with open(image_path, "wb") as f:
-                            f.write(image_data)
+                        # with open(image_path, "wb") as f:
+                        #     f.write(image_data)
                         
-                        print(f"💾 Saved image to: {image_path}")
+                        # print(f"💾 Saved image to: {image_path}")
                         
                         try:
-                            start_time = time.perf_counter()
                             # Process through localization pipeline
                             ret = await self.localize_handler.localize.remote(image_data, self.camera_model)
-                            print(f"✅ All processed image - Time: {round(time.perf_counter() - start_time, 3)}s")
+
                             # Send result back as JSON
                             response = {
                                 "type": "localization_result",
@@ -158,7 +153,7 @@ class Ingress:
                                 "timestamp": time.time()
                             }
                             await websocket.send_text(json.dumps(error_response))
-                            print(f"❌ Localization failed: {e}")
+                            print(f"Localization failed: {e}")
                         except ImageProcessingError as e:
                             error_response = {
                                 "type": "image_processing_error", 
@@ -167,7 +162,7 @@ class Ingress:
                                 "timestamp": time.time()
                             }
                             await websocket.send_text(json.dumps(error_response))
-                            print(f"❌ Image processing error: {e}")
+                            print(f"Image processing error: {e}")
                         except Exception as e:
                             error_response = {
                                 "type": "error",
@@ -176,32 +171,11 @@ class Ingress:
                                 "timestamp": time.time()
                             }
                             await websocket.send_text(json.dumps(error_response))
-                            print(f"❌ Unexpected error processing image: {e}")
-                        
+                            print(f"Unexpected error processing image: {e}")
         except Exception as e:
             print(f"WebSocket error: {e}")
         finally:
             print("WebSocket connection closed")
-
-
-    @app.post("/debug")
-    async def debug(self, bug: str):
-            # Simulate some debug processing
-            print(f"Debugging issue: {bug}")
-            # response = {
-            #     "status": "success",
-            #     "message": f"Debugging completed for issue: {bug}"
-            # }
-            # return JSONResponse(content=response, status_code=200)
-
-    @app.post("/localize")
-    async def localize(self, image: UploadFile) -> JSONResponse:
-        start_time = time.perf_counter()
-        ret = await self.localize_handler.localize.remote(image)
-        res = JSONResponse(content=ret, status_code=200)
-        end_time = time.perf_counter()   
-        print(f"Time taken for localize: {end_time - start_time} seconds")
-        return res
 
 hloc = Ingress.bind(LocalizeHandler.bind(FeaturesExtractor.bind(), ImageRetrival.bind(), FeaturesMatcher.bind()))
 

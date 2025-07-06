@@ -1,5 +1,4 @@
 import { showNotification, processInitializationResult, isInitializationActive } from "./ui";
-import { compareAndCorrectPosition } from "./sensors";
 import { updatePosition } from "./map";
 
 
@@ -8,7 +7,6 @@ const WS_URL = import.meta.env.VITE_WS_URL;
 
 let ws = new WebSocket(WS_URL);
 let reconnectInterval = null;
-let initialized = false;
 
 // Xử lý các loại lỗi từ server
 function handleServerError(errorData) {

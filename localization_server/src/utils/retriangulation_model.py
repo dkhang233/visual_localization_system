@@ -3,10 +3,7 @@ from pathlib import Path
 import logging
 from third_party.hloc.hloc   import (
     extract_features,
-    localize_sfm,
-    logger,
     match_features,
-    pairs_from_retrieval,
     pairs_from_covisibility,
     triangulation
 )
@@ -18,12 +15,9 @@ def main(images,
     outputs,
     num_covis,
     ):
-
     outputs.mkdir(exist_ok=True, parents=True)
-
     sfm = outputs / "sfm_superpoint+superglue"
     sfm_pairs = outputs / f"pairs-db-covis{num_covis}.txt"
-
     feature_conf = {
         "output": "feats-superpoint-n4096-r1024",
         "model": {
@@ -36,21 +30,25 @@ def main(images,
             "resize_max": 1024,
         },
     }
-
+    retrieval_conf = extract_features.confs['netvlad'] 
     matcher_conf = match_features.confs["superglue"]
+
 
     # Extract local features
     features = extract_features.main(feature_conf, images, outputs, as_half=True)
 
-    # Ghép cặp cho các ảnh dùng tọa reference model
+    # Extract global features
+    retrieval_path = extract_features.main(retrieval_conf, images, outputs)
+
+    # Pairs from covisibility
     pairs_from_covisibility.main(ref_sfm, sfm_pairs, num_matched=num_covis)
 
-    # Matching features cho các ảnh tạo reference model
+    # Matching features
     sfm_matches = match_features.main(
         matcher_conf, sfm_pairs, feature_conf["output"], outputs
     )
 
-    # Tạo reference model
+    # Re-triangulation
     triangulation.main(
         sfm, ref_sfm, images, sfm_pairs, features, sfm_matches
     )
@@ -88,6 +86,3 @@ if __name__ == "__main__":
         args.outputs,
         args.num_covis,
     )
-
-# python -m src.utils.retriangulation_model --images /home/mpec/slam/visual-positioning/ml_server/Data/hust/c7/corridor-f8-best/images --ref_sfm /home/mpec/slam/visual-positioning/ml_server/data/corridor-f8-add-query-v6/ref_sfm  --outputs /home/mpec/slam/visual-positioning/ml_server/data/corridor-f8-add-query-v6
-
