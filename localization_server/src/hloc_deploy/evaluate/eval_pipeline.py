@@ -11,7 +11,7 @@ from hloc import (
     triangulation
 )
 
-from  src.utils.hloc_evaluate.eval_utils import create_query_list_with_intrinsics, evaluate, create_reference_sfm, split_data
+from  localization_server.src.hloc_deploy.evaluate.eval_utils import create_query_list_with_intrinsics, evaluate, create_reference_sfm, split_data
 
 logging.basicConfig(level=logging.INFO)
 
