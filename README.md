@@ -1,36 +1,45 @@
 # Visual Positioning System
 
-
-## Client
-Frontend for website. Use OpenLayer to create 2d map from json data
-### How to run
-
-* Install Nodejs
-
-   * Download from [here](https://nodejs.org/en )
-
-* Run script
-
-    ```bash
-    cd client
-    npm install 
-    npm run start
-    ```
+An visual positioning system using Computer Vision and Deep Learning to determine location based on camera images.
 
 
+## Overview
 
-## Web Server
-Handle request from client
+Three main components:
+- **Client**: Web interface for image capture & position display
+- **ML Server**: Localization processing backend  
+- **Simulate Client**: Performance evaluation tool
 
-### How to run 
-* Run script
+![Visual Positioning System Overview](assets/overview.png)
 
-    ```bash
-    cd web_server
-    python -m venv .venv
-    .\.venv\Scripts\activate
-    pip install -r requirements.txt
-    uvicorn main:app --reload
-    ```
+## Installation
+
+### Prerequisites
+
+- **Git**, **Node.js** >= 16.0.0, **Python** >= 3.8
+
+### Quick Setup
+
+```bash
+# Clone repository
+git clone --recursive https://github.com/phamdoantinh/SLAM_POSITIONING.git
+cd visual-positioning
+
+# Setup ML Server
+cd ml_server
+python -m venv .venv
+.\.venv\Scripts\activate
+pip install -r third_party/hloc/requirements.txt
+pip install fastapi uvicorn python-multipart pillow
+
+# Setup Client
+cd ../client
+npm install
+```
+
+## Usage
+
+### Setup data
+
 
 

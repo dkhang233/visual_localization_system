@@ -40,3 +40,7 @@ ENV
 # Data
 Data
 data
+
+simulate_client
+
+pseudo_code.txt

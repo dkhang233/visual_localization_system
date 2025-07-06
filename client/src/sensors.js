@@ -217,7 +217,7 @@ function setupImageCapture() {
         }, 'image/jpeg', IMAGE_QUALITY);
 
         id++;
-    }, 1000);
+    }, 500);
 }
 
 function initAccelerometer() {

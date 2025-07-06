@@ -132,8 +132,8 @@ function initWebSocket() {
 
             else {
                 localizeErrorCount++;
-                if (localizeErrorCount >= 5) {
-                    // showNotification("Dữ liệu định vị không hợp lệ", "warning");
+                if (localizeErrorCount == 5) {
+                    showNotification("Vui lòng di chuyển camera ra vị trí dễ nhận biết", "warning");
                     localizeErrorCount = 0; // Reset sau khi thông báo
                 }
             }

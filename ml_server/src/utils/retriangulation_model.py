@@ -1,12 +1,9 @@
 import argparse
 from pathlib import Path
 import logging
-from third_party.hloc.hloc   import (
+from hloc  import (
     extract_features,
-    localize_sfm,
-    logger,
     match_features,
-    pairs_from_retrieval,
     pairs_from_covisibility,
     triangulation
 )
@@ -36,11 +33,14 @@ def main(images,
             "resize_max": 1024,
         },
     }
-
+    retrieval_conf = extract_features.confs['netvlad'] 
     matcher_conf = match_features.confs["superglue"]
 
     # Extract local features
     features = extract_features.main(feature_conf, images, outputs, as_half=True)
+
+    # Extract global features
+    retrieval_path = extract_features.main(retrieval_conf, images, outputs)
 
     # Ghép cặp cho các ảnh dùng tọa reference model
     pairs_from_covisibility.main(ref_sfm, sfm_pairs, num_matched=num_covis)

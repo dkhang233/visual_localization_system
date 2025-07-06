@@ -26,11 +26,13 @@ let map;
 let vectorSource;
 let currentLocation = null;
 let step = 0;
-let lineData = [];
+let finalPosition = [];
+let estimatedPosition = [];
 let rotating = false;
 let translating = false;
 let rotationEnabled = true; // Biến để kiểm soát xoay map
 let rejectedPositionsNum = 1; // Biến để đếm số lần từ chối vị trí
+let vote = 0;
 
 const styleMap = {
     room: createFillStyle('rgba(255, 255, 255, 1)', 'black', 2),
@@ -171,6 +173,7 @@ async function loadMap(mapType) {
 
 async function updatePosition(x, y, yaw, id) {
     let position = [x, y];
+    estimatedPosition.push(position);
 
     if (!currentLocation) {
         currentLocation = new Feature({ geometry: new Point(position) });
@@ -190,26 +193,43 @@ async function updatePosition(x, y, yaw, id) {
     }
 
 
-    const dataLength = lineData.length;
+    const dataLength = finalPosition.length;
     if (dataLength > 0) {
-        const [prevX, prevZ] = lineData[dataLength - 1];
+        let [prevX, prevZ] = finalPosition[dataLength - 1];
         const distance = Math.hypot(position[0] - prevX, position[1] - prevZ);
 
-        if (distance > 0.25 * rejectedPositionsNum) {
-            showNotification(`Hãy chậm lại chút (${distance.toFixed(2)}  > ${0.25 * rejectedPositionsNum})`, "warning");
+        if (distance > 0.2 * rejectedPositionsNum) {
+
+            let [estX, estZ] = estimatedPosition[estimatedPosition.length - 1];
+            const estDistance = Math.hypot(position[0] - estX, position[1] - estZ);
+            if (estDistance <= 0.2) {
+                vote++;
+            }
+
             rejectedPositionsNum++;
-            return;
+
+            if (rejectedPositionsNum % 3 == 0)
+                showNotification(`Hãy chậm lại chút (${distance.toFixed(2)}  > ${(0.2 * rejectedPositionsNum).toFixed(1)}, vote: ${vote}, estDistance: ${estDistance})`, "warning");
+
+
+            // Xử lý khi từ chối quá nhiều vị trí
+            let accepted = (rejectedPositionsNum >= 10) && (vote >= (0.6 * rejectedPositionsNum));
+            if (!accepted)
+                // [prevX, prevZ] = position;
+                return;
         }
 
+        rejectedPositionsNum = 1;
+        vote = 0; // Reset vote nếu không từ chối
         currentLocation.getGeometry().setCoordinates(position);
         const icon = currentLocation.getStyle().getImage();
         if (icon) icon.setRotation(yaw);
-        drawLine(lineData[dataLength - 1], position);
+        drawLine([prevX, prevZ], position);
 
         updateView(position, yaw);
     }
 
-    lineData.push(position);
+    finalPosition.push(position);
 
     // currentLocation.getGeometry().setCoordinates(position);
     // const icon = currentLocation.getStyle().getImage();
@@ -225,28 +245,55 @@ function drawLine(start, end, color = 'blue', width = 1) {
 
 function updateView(position, yaw) {
     const view = map.getView();
-    const extent = view.calculateExtent(map.getSize());
     const [x, y] = position;
 
-    // Kiểm tra nếu marker gần mép bản đồ (5% lề)
-    const bufferRatio = 0.05;
-    const [minX, minY, maxX, maxY] = extent;
-    const width = maxX - minX;
-    const height = maxY - minY;
+    // Lấy tâm hiện tại của map và kích thước map
+    const currentCenter = view.getCenter();
+    const mapSize = map.getSize();
 
-    const safeMinX = minX + bufferRatio * width;
-    const safeMaxX = maxX - bufferRatio * width;
-    const safeMinY = minY + bufferRatio * height;
-    const safeMaxY = maxY - bufferRatio * height;
+    // Tính toán khoảng cách pixel giữa marker và trung tâm map
+    const markerPixel = map.getPixelFromCoordinate(position);
+    const centerPixel = [mapSize[0] / 2, mapSize[1] / 2];
 
-    let isOutOfBounds = x < safeMinX || x > safeMaxX || y < safeMinY || y > safeMaxY;
+    const pixelDistance = Math.sqrt(
+        Math.pow(markerPixel[0] - centerPixel[0], 2) +
+        Math.pow(markerPixel[1] - centerPixel[1], 2)
+    );
 
-    if (isOutOfBounds && !translating) {
+    // **SMOOTH FOLLOWING với BUFFER ZONE**
+    const bufferZone = 30; // Vùng buffer (px)
+    const maxDistance = 50; // Khoảng cách tối đa trước khi dịch chuyển ngay lập tức
+
+    if (pixelDistance > bufferZone && !translating) {
         translating = true;
+
+        // Tính toán vị trí trung tâm mới
+        let newCenter;
+        let animationDuration;
+
+        if (pixelDistance > maxDistance) {
+            // Di chuyển nhanh nếu marker quá xa
+            newCenter = position;
+            animationDuration = 800;
+        } else {
+            // Di chuyển smooth về hướng marker
+            const factor = (pixelDistance - bufferZone) / (maxDistance - bufferZone);
+            const [centerX, centerY] = currentCenter;
+
+            newCenter = [
+                centerX + (x - centerX) * factor * 0.6,
+                centerY + (y - centerY) * factor * 0.6
+            ];
+            animationDuration = 1200;
+        }
+
         view.animate({
-            center: [position[0] + 1, position[1]],
-            duration: 1000
-        }, () => translating = false);
+            center: newCenter,
+            duration: animationDuration,
+            easing: (t) => t * (2 - t) // easeOutQuad cho animation mượt hơn
+        }, () => {
+            translating = false;
+        });
     }
 
     // Chỉ xoay map nếu rotationEnabled = true và yaw hợp lệ
@@ -271,11 +318,8 @@ function updateView(position, yaw) {
 
         const diffAbs = Math.abs(diff);
 
-        // Giảm threshold xuống 10 độ để phản hồi nhanh hơn
         const thresholdDeg = 10;
         const thresholdRad = thresholdDeg * Math.PI / 180;
-
-        console.log(`🧭 Rotation debug: current=${(normalizedCurrent * 180 / Math.PI).toFixed(1)}°, target=${(normalizedTarget * 180 / Math.PI).toFixed(1)}°, diff=${(diffAbs * 180 / Math.PI).toFixed(1)}°, threshold=${thresholdDeg}°, rotating=${rotating}`);
 
         if (diffAbs > thresholdRad && !rotating) {
             rotating = true;
@@ -284,7 +328,6 @@ function updateView(position, yaw) {
                 duration: 800, // Giảm thời gian animation cho phản hồi nhanh hơn
             }, () => {
                 rotating = false;
-                console.log('✅ Rotation animation completed');
             });
         }
     }
@@ -323,7 +366,7 @@ async function switchMap(mapType) {
     // Reset tất cả trạng thái và dữ liệu vị trí
     step = 0;
     currentLocation = null;
-    lineData = [];
+    finalPosition = [];
     rotating = false;
     translating = false;
     rejectedPositionsNum = 1;

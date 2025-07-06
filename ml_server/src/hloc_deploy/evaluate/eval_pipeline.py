@@ -1,7 +1,7 @@
 import argparse
 from pathlib import Path
 import logging
-from third_party.hloc.hloc   import (
+from hloc import (
     extract_features,
     localize_sfm,
     logger,
@@ -10,7 +10,8 @@ from third_party.hloc.hloc   import (
     pairs_from_covisibility,
     triangulation
 )
-from src.hloc_deploy.eval_utils import create_query_list_with_intrinsics, evaluate, create_reference_sfm, split_data
+
+from eval_utils import create_query_list_with_intrinsics, evaluate, create_reference_sfm, split_data
 
 import pdb
 
