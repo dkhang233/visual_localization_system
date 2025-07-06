@@ -39,8 +39,7 @@ ENV
 
 # Data
 Data
-data
-
-simulate_client
-
+data/*
+!data/corridor/
+!data/lab/
 pseudo_code.txt

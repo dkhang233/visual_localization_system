@@ -1,27 +1,6 @@
 const API_URL = import.meta.env.VITE_API_URL;
 
-async function sendDeviceModel(deviceModel) {
-    try {
-        const response = await fetch(`${API_URL}/device`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ device: deviceModel })
-        });
-
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        const data = await response.json();
-        console.log("Device model sent successfully:", data);
-    } catch (error) {
-        console.error("Error sending device model:", error);
-    }
-
-}
-
+// Send camera information (camera intrinsics) to the server 
 async function sendCameraInfo(cameraData) {
     try {
         const response = await fetch(`${API_URL}/camera`, {
@@ -53,14 +32,4 @@ async function sendCameraInfo(cameraData) {
     }
 }
 
-async function debug(bug) {
-    await fetch(`${API_URL}/debug`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ bug })
-    })
-}
-
-export { sendDeviceModel, sendCameraInfo }
+export { sendCameraInfo }

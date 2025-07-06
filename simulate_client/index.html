@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leaflet Map Example</title>
+  <link rel="stylesheet" href="node_modules/ol/ol.css">
+  <link rel="stylesheet" href="styles/style.css">
+</head>
+
+<body>
+  <div id="map"></div>
+  <!-- Rotation Toggle Button -->
+  <div id="rotation-toggle-btn" class="circular-btn active" title="Toggle xoay theo hướng">
+    <svg class="triangle-icon" viewBox="0 0 24 24" width="16" height="16">
+      <path d="M12 2L22 20H2L12 2Z" fill="currentColor" />
+    </svg>
+  </div>
+
+  <!-- Map Selector Dropdown -->
+  <div id="map-selector-container" class="map-selector-container">
+    <div id="map-selector-btn" class="circular-btn map-selector" title="Chọn map">
+      <span class="map-icon">🏃</span>
+    </div>
+    <div id="map-dropdown" class="map-dropdown">
+      <div class="map-option" data-map="corridor">
+        <span class="map-option-icon">🏃</span>
+        <span class="map-option-text">Hành lang</span>
+      </div>
+      <div class="map-option" data-map="lab">
+        <span class="map-option-icon">🧪</span>
+        <span class="map-option-text">Phòng Lab</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Legend Display -->
+  <div id="legend-display" class="legend-mini">
+    <div class="legend-item-mini">
+      <span class="legend-line-mini estimate"></span>
+      <span class="legend-text-mini">Estimate</span>
+    </div>
+    <div class="legend-item-mini">
+      <span class="legend-line-mini ground-truth"></span>
+      <span class="legend-text-mini">Ground Truth</span>
+    </div>
+  </div>
+  <div id="camera-popup">
+    <div class="camera-header">
+      <span class="camera-title">📷 Camera</span>
+    </div>
+    <div class="camera-content">
+      <video id="camera-feed" src="static/corridor.mp4" muted playsinline></video>
+      <button id="toggle-btn">Bắt đầu</button>
+    </div>
+  </div>
+  <div id="image-tooltip">
+    <img src="" alt="Hình ảnh" />
+  </div>
+  <div id="notification" class="hidden">Đây là thông báo!</div>
+  <!-- <div id="info">Hello</div> -->
+  <!-- <img id="query" src="static/query.jpg"> -->
+  <script type="module" src="src/main.js"></script>
+</body>
+
+</html>

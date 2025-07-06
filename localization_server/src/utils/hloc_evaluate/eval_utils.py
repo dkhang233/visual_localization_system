@@ -149,7 +149,9 @@ def evaluate(model, results, list_file=None, ext=".bin", only_localized=False):
     out += f"\nMedian errors: {med_t:.3f}m, {med_R:.3f}deg"
 
     out += "\nPercentage of test images localized within:"
-    threshs_t = [0.01, 0.02, 0.03, 0.05, 0.25, 0.5, 5.0]
+
+    scale = 4.548
+    threshs_t = [x / scale for x in [0.01, 0.02, 0.03, 0.05, 0.25, 0.5, 5.0]]
     threshs_R = [1.0, 2.0, 3.0, 5.0, 2.0, 5.0, 10.0]
     for th_t, th_R in zip(threshs_t, threshs_R):
         ratio = np.mean((errors_t < th_t) & (errors_R < th_R))

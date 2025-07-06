@@ -10,8 +10,12 @@ from hloc import (
     pairs_from_covisibility,
     triangulation
 )
+<<<<<<<< HEAD:ml_server/src/hloc_deploy/evaluate/eval_pipeline.py
 
 from eval_utils import create_query_list_with_intrinsics, evaluate, create_reference_sfm, split_data
+========
+from  src.utils.hloc_evaluate.eval_utils import create_query_list_with_intrinsics, evaluate, create_reference_sfm, split_data
+>>>>>>>> mpec/master:localization_server/src/utils/hloc_evaluate/eval_pipeline.py
 
 import pdb
 
@@ -172,7 +176,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--num_loc",
         type=int,
-        default=10,
+        default=2,
         help="Number of image pairs for loc, default: %(default)s",
     )
     args = parser.parse_args()
@@ -186,7 +190,7 @@ if __name__ == "__main__":
         args.num_loc
     )
 
-# python -m src.hloc_deploy.eval_pipeline --images /home/mpec/slam/visual-positioning/ml_server/Data/hust/c7/corridor-f8-best/images --gt_dir /home/mpec/slam/visual-positioning/ml_server/Data/hust/c7/corridor-f8-best/sfm  --outputs /home/mpec/slam/visual-positioning/ml_server/data/corridor-f8-eval --query_list /home/mpec/slam/visual-positioning/ml_server/Data/hust/c7/corridor-f8-best/test_list.txt
+# python -m src.utils.hloc_evaluate.eval_pipeline --images /home/mpec/slam/visual-positioning/ml_server/Data/hust/c7/corridor-f8-best/images --gt_dir /home/mpec/slam/visual-positioning/ml_server/Data/hust/c7/corridor-f8-best/sfm  --outputs /home/mpec/slam/visual-positioning/ml_server/data/corridor-f8-eval --query_list /home/mpec/slam/visual-positioning/ml_server/Data/hust/c7/corridor-f8-best/test_list.txt
 
 # python -m src.hloc_deploy.eval_pipeline --images /home/mpec/slam/visual-positioning/ml_server/Data/hust/lab/images --gt_dir /home/mpec/slam/visual-positioning/ml_server/data/lab/sfm_superpoint+superglue  --outputs /home/mpec/slam/visual-positioning/ml_server/data/lab-eval
 

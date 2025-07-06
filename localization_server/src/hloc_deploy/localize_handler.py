@@ -30,7 +30,7 @@ image_retrival_ref = Path("/home/mpec/slam/visual-positioning/ml_server/data/cor
 feature_ref = Path("/home/mpec/slam/visual-positioning/ml_server/data/corridor-f8-retriangulation/feats-superpoint-n4096-r1024.h5")
 
 
-@serve.deployment(num_replicas=1, ray_actor_options={"num_cpus": 2, "num_gpus": 0.25, "memory": 4 * 1024 * 1024 * 1024})  # 8GB RAM
+@serve.deployment(num_replicas=1, ray_actor_options={"num_cpus": 2, "num_gpus": 0.25, "memory": 2 * 1024 * 1024 * 1024})  # 2GB RAM
 class LocalizeHandler:
     def __init__(self, features_extractor: DeploymentHandle, image_retrival: DeploymentHandle, features_matcher: DeploymentHandle):
         self.features_extractor = features_extractor
@@ -53,23 +53,10 @@ class LocalizeHandler:
                 model=pycolmap.CameraModelId("SIMPLE_PINHOLE"),
                 width=width,
                 height=height,
-                params=[camera_model['focal_length'] * (width  / camera_model['width']), width / 2 , height / 2]  # focal_length, cx, cy
+                params=[camera_model['focal_length'], width / 2 , height / 2]  # focal_length, cx, cy
             )
         else:
-            query_camera =  read_write_model.read_cameras_binary("/home/mpec/slam/visual-positioning/ml_server/data/corridor-f8-retriangulation/sfm_superpoint+superglue/cameras.bin")[1]
-            query_camera = pycolmap.Camera(
-                    camera_id=query_camera.id,
-                    model=query_camera.model,
-                    width=query_camera.width,
-                    height=query_camera.height,
-                    params=list(query_camera.params)  
-                )   
-
-        # query_camera = pycolmap.infer_camera_from_image("/home/mpec/slam/visual-positioning/ml_server/data/query/IMG20250628160709.jpg") 
-
-        print(f"Query camera: {query_camera}")
-
-        
+            query_camera = pycolmap.infer_camera_from_image("/home/mpec/slam/visual-positioning/ml_server/data/query/IMG20250628160709.jpg")  
 
         db_names = [ref_id for _,ref_id in pairs]
         ref_ids = []
@@ -119,16 +106,18 @@ class LocalizeHandler:
         mkp_idxs = [i for i in idxs for _ in kp_idx_to_3D[i]]
         mp3d_ids = [j for i in idxs for j in kp_idx_to_3D[i]]
 
+        # Localize the query image using the localizer from hloc
         try:
             ret = localizer.localize(kpq, mkp_idxs, mp3d_ids, query_camera)
         except Exception as e:
             print(f"Localization failed: {e}")
             raise LocalizationFailed()
-        print(ret)
+        
+        # Get the camera pose and convert it to the required format
         pose = ret['cam_from_world'].inverse()
         R = pose.rotation.matrix()
         t = pose.translation
-        yaw = np.arctan2(R[0, 2], R[0, 0])  # Yaw is rotation around Y axis
+        yaw = np.arctan2(R[0, 2], R[0, 0]) 
         res = {
             'id': query_name,
             'x': t[0],
@@ -136,7 +125,4 @@ class LocalizeHandler:
             'yaw' : yaw
         }
 
-        with open("result.json", "w") as f:
-           json.dump(res, f, indent=4)
-       
         return res
