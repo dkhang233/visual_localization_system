@@ -1,23 +1,13 @@
 from ray import serve
 from ray.serve.handle import DeploymentHandle
-from fastapi import UploadFile
-import pdb
-import os
-import uuid
-import time
 from pathlib import Path
-from datetime import date
 import pycolmap
 import numpy as np
-import json
 from collections import defaultdict
 from hloc.localize_sfm import QueryLocalizer
 from hloc import match_features
-from hloc.utils import read_write_model
-import cv2
 from PIL import Image
 from io import BytesIO
-from exception_handler import LocalizationFailed
 
 
 
@@ -39,7 +29,7 @@ class LocalizeHandler:
         self.reconstruction = pycolmap.Reconstruction(sfm_path)
         
     async def localize(self, query_img, camera_model) -> dict:
-        query_name = "query_" + str(uuid.uuid4()) + ".jpg"
+        query_name = "query.jpg"
         retrieval_response = self.image_retrival.extract.remote(query_img)
         feature_response = self.features_extractor.extract.remote(query_img)
         pairs, local_matches =  await self.features_matcher.match.remote(query_name, retrieval_response, image_retrival_ref, feature_response, feature_ref)
@@ -56,7 +46,12 @@ class LocalizeHandler:
                 params=[camera_model['focal_length'], width / 2 , height / 2]  # focal_length, cx, cy
             )
         else:
-            query_camera = pycolmap.infer_camera_from_image("/home/mpec/slam/visual-positioning/ml_server/data/query/IMG20250628160709.jpg")  
+            query_camera = pycolmap.Camera(
+                model=pycolmap.CameraModelId("SIMPLE_PINHOLE"),
+                width=width,
+                height=height,
+                params=[1.2 * max(width, height), width / 2 , height / 2]  # focal_length, cx, cy
+            ) 
 
         db_names = [ref_id for _,ref_id in pairs]
         ref_ids = []
@@ -107,11 +102,7 @@ class LocalizeHandler:
         mp3d_ids = [j for i in idxs for j in kp_idx_to_3D[i]]
 
         # Localize the query image using the localizer from hloc
-        try:
-            ret = localizer.localize(kpq, mkp_idxs, mp3d_ids, query_camera)
-        except Exception as e:
-            print(f"Localization failed: {e}")
-            raise LocalizationFailed()
+        ret = localizer.localize(kpq, mkp_idxs, mp3d_ids, query_camera)
         
         # Get the camera pose and convert it to the required format
         pose = ret['cam_from_world'].inverse()

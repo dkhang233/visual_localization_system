@@ -4,8 +4,6 @@ from pathlib import Path
 
 import pycolmap
 
-import numpy as np
-
 
 from third_party.hloc.hloc import extract_features, match_features, reconstruction, visualization, pairs_from_retrieval
 

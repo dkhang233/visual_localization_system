@@ -2,12 +2,8 @@ from ray import serve
 import torch
 from hloc import extractors
 from hloc.utils.base_model import dynamic_load
-import pdb
-from pathlib import Path
 import numpy as np
-import time
 import cv2
-from hloc.utils.io import read_image
 from hloc.extract_features import resize_image
 
 
@@ -59,15 +55,13 @@ class FeaturesExtractor:
             query_image = cv2.imdecode(np_arr, mode | cv2.IMREAD_IGNORE_ORIENTATION)
 
             if query_image is None:
-                raise ValueError("❌ Cannot decode image")
+                raise ValueError("Cannot decode image")
 
             if not preprocessing_conf['grayscale'] and len(query_image.shape) == 3:
                 query_image = query_image[:, :, ::-1]  # BGR to RGB
 
-            print("✅ Received and decoded image with shape:", query_image.shape)
             # Sau đó có thể dùng img để hiển thị, lưu, hoặc xử lý...
         except Exception as e:
-            print("❌ Error decoding image:", e)
             raise Exception(f"Cannot decode image: {e}")
 
         image = query_image.astype(np.float32)

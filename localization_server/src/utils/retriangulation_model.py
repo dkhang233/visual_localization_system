@@ -40,11 +40,7 @@ def main(images,
     # Extract global features
     retrieval_path = extract_features.main(retrieval_conf, images, outputs)
 
-<<<<<<< HEAD:ml_server/src/utils/retriangulation_model.py
-    # Ghép cặp cho các ảnh dùng tọa reference model
-=======
     # Pairs from covisibility
->>>>>>> mpec/master:localization_server/src/utils/retriangulation_model.py
     pairs_from_covisibility.main(ref_sfm, sfm_pairs, num_matched=num_covis)
 
     # Matching features

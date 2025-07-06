@@ -1,8 +1,4 @@
-import sys
 from pathlib import Path
-import os
-import uuid
-import httpx
 from datetime import date
 from fastapi import FastAPI, UploadFile, WebSocket
 from fastapi.encoders import jsonable_encoder
@@ -11,7 +7,6 @@ from ray import serve
 from ray.serve.handle import DeploymentHandle
 import time
 import json
-from io import BytesIO
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -19,32 +14,17 @@ from localize_handler import LocalizeHandler
 from image_retrival_deployment import ImageRetrival
 from features_extractor_deployment import FeaturesExtractor
 from features_matcher_deployment import FeaturesMatcher
-from exception_handler import (
-    register_exception_handlers, 
-    CameraInfoError, 
-    DeviceInfoError, 
-    WebSocketError,
-    ImageProcessingError,
-    LocalizationFailed
-)
-
-
-
 
 app = FastAPI()
 
 # CORS middleware configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "https://honestly-becoming-octopus.ngrok-free.app"],  # ✅ frontend domain
+    allow_origins=["http://localhost:5173", "https://honestly-becoming-octopus.ngrok-free.app"],
     allow_credentials=True,
-    allow_methods=["*"],  # hoặc ["POST", "GET"] nếu bạn muốn cụ thể
+    allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# ✅ Register exception handlers
-register_exception_handlers(app)
-
 
 @serve.deployment(num_replicas=1, ray_actor_options={"num_cpus": 2, "num_gpus": 0})
 @serve.ingress(app)
@@ -95,29 +75,9 @@ class Ingress:
                 message = await websocket.receive()
                 
                 if message["type"] == "websocket.receive":
-                    if "text" in message:
-                        # Handle JSON message
-                        try:
-                            data = json.loads(message["text"])
-                            print(f"📥 Received JSON message: {data}")
-                            
-                            # Handle different types of JSON messages
-                            if data.get("type") == "ping":
-                                await websocket.send_text(json.dumps({"type": "pong"}))
-                                continue
-                            elif data.get("type") == "config":
-                                # Handle configuration messages
-                                print(f"📋 Configuration received: {data}")
-                                continue
-                                
-                        except json.JSONDecodeError:
-                            print("Invalid JSON received")
-                            continue
-                            
-                    elif "bytes" in message:
+                    if "bytes" in message:
                         # Handle binary image data
                         image_data = message["bytes"]
-                        print(f"📥 Received image data: {len(image_data)} bytes")
                         
                         # Save the received image data
                         # Create folder structure
@@ -145,7 +105,7 @@ class Ingress:
                                 "timestamp": time.time()
                             }
                             await websocket.send_text(json.dumps(response))
-                        except LocalizationFailed as e:
+                        except Exception as e:
                             error_response = {
                                 "type": "localization_error",
                                 "error_code": "LOCALIZATION_FAILED",
@@ -153,25 +113,6 @@ class Ingress:
                                 "timestamp": time.time()
                             }
                             await websocket.send_text(json.dumps(error_response))
-                            print(f"Localization failed: {e}")
-                        except ImageProcessingError as e:
-                            error_response = {
-                                "type": "image_processing_error", 
-                                "error_code": "IMAGE_PROCESSING_ERROR",
-                                "message": str(e),
-                                "timestamp": time.time()
-                            }
-                            await websocket.send_text(json.dumps(error_response))
-                            print(f"Image processing error: {e}")
-                        except Exception as e:
-                            error_response = {
-                                "type": "error",
-                                "error_code": "INTERNAL_ERROR",
-                                "message": "An internal error occurred during processing",
-                                "timestamp": time.time()
-                            }
-                            await websocket.send_text(json.dumps(error_response))
-                            print(f"Unexpected error processing image: {e}")
         except Exception as e:
             print(f"WebSocket error: {e}")
         finally:

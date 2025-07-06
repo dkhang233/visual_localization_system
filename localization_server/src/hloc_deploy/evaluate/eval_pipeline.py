@@ -10,14 +10,8 @@ from hloc import (
     pairs_from_covisibility,
     triangulation
 )
-<<<<<<<< HEAD:ml_server/src/hloc_deploy/evaluate/eval_pipeline.py
 
-from eval_utils import create_query_list_with_intrinsics, evaluate, create_reference_sfm, split_data
-========
 from  src.utils.hloc_evaluate.eval_utils import create_query_list_with_intrinsics, evaluate, create_reference_sfm, split_data
->>>>>>>> mpec/master:localization_server/src/utils/hloc_evaluate/eval_pipeline.py
-
-import pdb
 
 logging.basicConfig(level=logging.INFO)
 

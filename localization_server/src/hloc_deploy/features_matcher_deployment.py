@@ -9,9 +9,7 @@ from hloc.pairs_from_retrieval import pairs_from_score_matrix, get_descriptors
 from hloc.utils.base_model import dynamic_load
 from hloc.utils.io import list_h5_names
 import h5py
-import pdb
 
-from exception_handler import FeatureMatchingError
 
 match_conf = match_features.confs["superglue"]
 num_loc = 2
@@ -48,11 +46,8 @@ class FeaturesMatcher:
 
 
     async def match(self,query_name,image_retrival_q: DeploymentResponse, image_retrival_ref: Path, features_q: DeploymentResponse, features_ref: Path) -> Path:
-        start = time.perf_counter()
-        print(f"Preprocessing time: {time.perf_counter() - start:.2f} seconds")
         if self.db_names_h5 is None:
             self.db_names_h5 = list_h5_names(image_retrival_ref)
-        print(f"Preprocessing time: {time.perf_counter() - start:.2f} seconds")
         query_names_h5 = [query_name]
         
         if self.db_image_retrival is None:
@@ -73,13 +68,11 @@ class FeaturesMatcher:
         print(f"Found {len(pairs)} pairs: {pairs}")
 
         if not features_ref.exists():
-            raise FeatureMatchingError(f"Reference feature file {features_ref} not found")
+            raise Exception(f"Reference feature file {features_ref} not found")
 
         if len(pairs) == 0:
             print("Skipping the matching.")
-            raise FeatureMatchingError("No valid pairs found for matching")
-        
-        print(f"Matching {len(pairs)} pairs.")
+            raise Exception("No valid pairs found for matching")
 
         dataset = self._preprocess_data(pairs, features_q[0], features_ref)
 
@@ -93,11 +86,8 @@ class FeaturesMatcher:
             }
             with torch.no_grad():
                 pred = self.model(data)
-            # with open(image_path.parent / "inference_time.txt", "a", encoding="utf-8") as f:
-            #     f.write(f"superglue {end - start}\n")
             local_matches[match_features.names_to_pair(*pairs[idx])] = pred
             del pred
-        print(f"Matching time for pair {pairs[idx]}: {time.perf_counter() - start:.2f} seconds")
         return pairs, local_matches
     
 

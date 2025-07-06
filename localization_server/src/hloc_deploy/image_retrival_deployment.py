@@ -43,7 +43,7 @@ class ImageRetrival:
                 query_image = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
 
             if query_image is None:
-                raise ValueError("❌ Cannot decode image")
+                raise ValueError("Cannot decode image")
 
             # BGR to RGB
             query_image = query_image[:, :, ::-1]

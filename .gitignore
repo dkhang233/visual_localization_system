@@ -40,6 +40,4 @@ ENV
 # Data
 Data
 data/*
-!data/corridor/
-!data/lab/
 pseudo_code.txt

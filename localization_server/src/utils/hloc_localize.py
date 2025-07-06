@@ -1,8 +1,6 @@
 from pathlib import Path
-from collections import defaultdict
-import pdb
 
-from hloc import extract_features, extractors, matchers, pairs_from_retrieval, match_features, visualization,localize_sfm
+from hloc import extract_features, pairs_from_retrieval, match_features, localize_sfm
 # from hloc.extract_features import ImageDataset
 # from hloc.fast_localize import localize
 # from hloc.utils import viz_3d, io
