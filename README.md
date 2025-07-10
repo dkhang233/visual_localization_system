@@ -1,45 +1,57 @@
-# Visual Positioning System
-
-An visual positioning system using Computer Vision and Deep Learning to determine location based on camera images.
+# ❗ Do not run this repo, it is being tested ❗
 
 
-## Overview
 
-Three main components:
-- **Client**: Web interface for image capture & position display
-- **ML Server**: Localization processing backend  
-- **Simulate Client**: Performance evaluation tool
+# Visual Positioning
 
-![Visual Positioning System Overview](assets/overview.png)
+<div align="center">
+
+![Demo](assets/demo.gif)
+
+</div>
+
+
 
 ## Installation
 
-### Prerequisites
+Clone this repository
 
-- **Git**, **Node.js** >= 16.0.0, **Python** >= 3.8
-
-### Quick Setup
-
-```bash
-# Clone repository
+```
 git clone --recursive https://github.com/phamdoantinh/SLAM_POSITIONING.git
 cd visual-positioning
-
-# Setup ML Server
-cd ml_server
-python -m venv .venv
-.\.venv\Scripts\activate
-pip install -r third_party/hloc/requirements.txt
-pip install fastapi uvicorn python-multipart pillow
-
-# Setup Client
-cd ../client
-npm install
 ```
 
-## Usage
+### Localization Server
 
-### Setup data
+1. Create environment and install dependencies
+
+    ```bash
+    cd localization_server
+    python -m venv .venv
+    .\.venv\Scripts\activate
+    pip install -r third_party/hloc/requirements.txt
+    pip install fastapi uvicorn ray["server"]
+    ```
+
+
+
+2. Re-triangulation image dataset
+    - Download image dataset from [here](https://drive.google.com/file/d/1uqrj49PHlt-6hyWEo4bBdThp3REzgNnC/view?usp=sharing) and put it in folder: `localization_server/data/corridor/images/`
+    - Re-triangulation
+
+        ```bash
+        cd localization_server
+        python -m src.utils.retriangulation_model --images data/corridor/images --ref_sfm data/corridor/sfm  --outputs data/corridor/retriangulation
+        ```
+    - More details, visit here [COLMAP](https://demuc.de/colmap/)
+
+3. Run server
+    ```bash
+    cd localization_server
+    python -m src.utils.retriangulation_model --images data/corridor/images --ref_sfm data/corridor/sfm  --outputs data/corridor/retriangulation
+    ```
+
+
 
 
 

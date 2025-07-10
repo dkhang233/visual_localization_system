@@ -6,22 +6,18 @@ import EXIF from 'exif-js';
 const overlay = document.getElementById('image-upload-overlay');
 
 
-/**
- * Khởi tạo chức năng kéo thả cho camera popup
- */
+// Init camera popup with drag and drop functionality
 async function initCameraPopup() {
     const popup = document.getElementById("camera-popup");
     const header = document.querySelector(".camera-header");
     let isDragging = false;
     let offset = { x: 0, y: 0 };
 
-    // Xử lý kéo thả bằng chuột (desktop) - chỉ từ header
     header.addEventListener("mousedown", (e) => {
         isDragging = true;
         offset.x = e.clientX - popup.offsetLeft;
         offset.y = e.clientY - popup.offsetTop;
 
-        // Thêm hiệu ứng visual khi đang kéo
         popup.style.transition = "none";
         popup.classList.add("dragging");
         header.classList.add("dragging");
@@ -32,7 +28,6 @@ async function initCameraPopup() {
             const newLeft = e.clientX - offset.x;
             const newTop = e.clientY - offset.y;
 
-            // Giữ popup trong giới hạn màn hình
             const maxLeft = window.innerWidth - popup.offsetWidth;
             const maxTop = window.innerHeight - popup.offsetHeight;
 
@@ -46,21 +41,18 @@ async function initCameraPopup() {
     document.addEventListener("mouseup", () => {
         if (isDragging) {
             isDragging = false;
-            // Khôi phục hiệu ứng visual
             popup.style.transition = "box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1)";
             popup.classList.remove("dragging");
             header.classList.remove("dragging");
         }
     });
 
-    // Xử lý kéo thả bằng touch (mobile) - chỉ từ header
     header.addEventListener("touchstart", (e) => {
         const touch = e.touches[0];
         isDragging = true;
         offset.x = touch.clientX - popup.offsetLeft;
         offset.y = touch.clientY - popup.offsetTop;
 
-        // Thêm hiệu ứng visual khi đang kéo
         popup.style.transition = "none";
         header.style.opacity = "0.8";
     });
@@ -71,7 +63,6 @@ async function initCameraPopup() {
             const newLeft = touch.clientX - offset.x;
             const newTop = touch.clientY - offset.y;
 
-            // Giữ popup trong giới hạn màn hình
             const maxLeft = window.innerWidth - popup.offsetWidth;
             const maxTop = window.innerHeight - popup.offsetHeight;
 
@@ -85,18 +76,15 @@ async function initCameraPopup() {
     document.addEventListener("touchend", () => {
         if (isDragging) {
             isDragging = false;
-            // Khôi phục hiệu ứng visual
             popup.style.transition = "box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1)";
             header.style.opacity = "1";
         }
     });
 }
 
-/**
- * Khởi tạo chức năng chọn map
- */
+// Init map selector
 async function initMapSelector() {
-    let currentMap = "corridor"; // Map mặc định
+    let currentMap = "corridor"; // Default
 
     const mapSelectorContainer = document.getElementById("map-selector-container");
     const mapSelectorBtn = document.getElementById("map-selector-btn");
@@ -189,12 +177,7 @@ async function initRotationToggle() {
     });
 }
 
-/**
- * Hiển thị thông báo với animation
- * @param {string} message - Nội dung thông báo
- * @param {string} type - Loại thông báo: 'success', 'error', 'warning', 'info'
- * @param {number} duration - Thời gian hiển thị (ms)
- */
+// Show notification 
 async function showNotification(message, type = 'info', duration = 2000) {
     const notification = document.getElementById('notification');
 
@@ -241,19 +224,15 @@ async function showNotification(message, type = 'info', duration = 2000) {
     }, duration);
 }
 
-/**
- * Tạo và hiển thị overlay upload ảnh để đọc EXIF
- */
+// Create image upload overlay 
 function createImageUploadOverlay() {
     if (!overlay) {
-        console.error('Không tìm thấy overlay upload ảnh trong HTML');
+        console.error('Cannot find image upload overlay element');
         return;
     }
 
-    // Hiển thị overlay
     overlay.style.display = 'flex';
 
-    // Đóng overlay khi click ra ngoài box
     overlay.onclick = (e) => {
         if (e.target === overlay) {
             overlay.style.display = 'none';
@@ -261,7 +240,6 @@ function createImageUploadOverlay() {
         }
     };
 
-    // Đóng overlay khi bấm nút đóng
     const closeBtn = document.getElementById('close-upload-overlay');
     if (closeBtn) {
         closeBtn.onclick = () => {
@@ -270,7 +248,6 @@ function createImageUploadOverlay() {
         };
     }
 
-    // Lấy các element cần thiết
     const fileInput = document.getElementById('exif-image-input');
     const uploadZone = document.getElementById('upload-zone');
     const loadingDiv = document.getElementById('upload-loading');
@@ -282,13 +259,9 @@ function createImageUploadOverlay() {
         return;
     }
 
-    // Khởi tạo event handlers
     setupDragAndDrop(uploadZone);
     setupFileInput(fileInput);
 
-    /**
-     * Thiết lập drag and drop cho vùng upload
-     */
     function setupDragAndDrop(uploadZone) {
         uploadZone.addEventListener('dragover', (e) => {
             e.preventDefault();
@@ -314,9 +287,6 @@ function createImageUploadOverlay() {
         });
     }
 
-    /**
-     * Thiết lập input file
-     */
     function setupFileInput(fileInput) {
         fileInput.onchange = (e) => {
             const file = e.target.files[0];
@@ -326,16 +296,14 @@ function createImageUploadOverlay() {
         };
     }
 
-    /**
-     * Xử lý file ảnh được upload
-     */
+    // Extract EXIF data and send to server
     async function handleImageFile(file) {
         if (!file.type.startsWith('image/')) {
             showNotification('Vui lòng chọn file ảnh hợp lệ', 'error', 3000);
             return;
         }
 
-        // Hiển thị loading
+        // Hide overlay and show loading
         loadingDiv.style.display = 'block';
         resultsDiv.style.display = 'none';
 
@@ -343,7 +311,7 @@ function createImageUploadOverlay() {
             const exifData = await extractExifData(file);
 
             if (exifData) {
-                // Gửi dữ liệu đến API
+                // Send EXIF data to server
                 await sendCameraInfo(exifData).then((res) => {
                     overlay.style.display = 'none';
                     initCamera();
@@ -354,15 +322,14 @@ function createImageUploadOverlay() {
             }
         } catch (error) {
             console.error('Lỗi khi xử lý ảnh:', error);
-            showNotification('Lỗi khi xử lý ảnh: ' + error.message, 'error', 3000);
+            showNotification('Lỗi khi xử lý ảnh', 'error', 3000);
         } finally {
             loadingDiv.style.display = 'none';
         }
     }
 
-    /**
-     * Trích xuất dữ liệu EXIF từ file ảnh
-     */
+
+    // Extract EXIF data
     function extractExifData(file) {
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
@@ -395,7 +362,6 @@ function createImageUploadOverlay() {
                         let estimatedFocalPixels = null;
 
                         // Case 1: Use 35mm equivalent
-                        console.log('Focal Length 35mm:', focalLength35mm);
                         if (focalLength35mm) {
                             estimatedFocalPixels = (focalLength35mm / 35.0) * 640;
                         }
@@ -438,45 +404,11 @@ function createImageUploadOverlay() {
             reader.readAsDataURL(file);
         });
     }
-
-    // /**
-    //  * Hiển thị kết quả EXIF
-    //  */
-    // function displayExifResults(data) {
-    //     let details = '';
-
-    //     if (data.make) details += `<div><strong>Hãng:</strong> ${data.make}</div>`;
-    //     if (data.model) details += `<div><strong>Model:</strong> ${data.model}</div>`;
-    //     if (data.focalLength) {
-    //         const focal = typeof data.focalLength === 'object'
-    //             ? (data.focalLength.numerator / data.focalLength.denominator).toFixed(1)
-    //             : data.focalLength;
-    //         details += `<div><strong>Tiêu cự:</strong> ${focal}px</div>`;
-    //     }
-    //     if (data.width && data.height) {
-    //         details += `<div><strong>Độ phân giải:</strong> ${data.width} × ${data.height}</div>`;
-    //     }
-    //     if (data.fNumber) {
-    //         const f = typeof data.fNumber === 'object'
-    //             ? (data.fNumber.numerator / data.fNumber.denominator).toFixed(1)
-    //             : data.fNumber;
-    //         details += `<div><strong>Khẩu độ:</strong> f/${f}</div>`;
-    //     }
-    //     if (data.iso) details += `<div><strong>ISO:</strong> ${data.iso}</div>`;
-
-    //     detailsDiv.innerHTML = details;
-    //     resultsDiv.style.display = 'block';
-    // }
 }
 
-/**
- * Khởi tạo tất cả các thành phần UI
- */
+// Init UI components
 function initUI() {
-    // Hiển thị overlay upload ảnh khi trang load
     createImageUploadOverlay();
-
-    // Khởi tạo các thành phần UI
     initCameraPopup();
     initMapSelector();
     initRotationToggle();

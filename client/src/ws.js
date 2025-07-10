@@ -1,5 +1,4 @@
 import { showNotification } from "./ui";
-import { compareAndCorrectPosition } from "./sensors";
 import { updatePosition } from "./map";
 
 
@@ -8,16 +7,14 @@ const WS_URL = import.meta.env.VITE_WS_URL;
 
 let ws = new WebSocket(WS_URL);
 let reconnectInterval = null;
-let initialized = false;
 let localizeErrorCount = 0;
 
-// Xử lý các loại lỗi từ server
+// Handle server errors based on error codes
 function handleServerError(errorData) {
     const { error_code, message, status_code } = errorData;
 
-    console.error(`❌ Server error [${error_code}]:`, message);
+    console.error(`Server error [${error_code}]:`, message);
 
-    // Xử lý các loại lỗi cụ thể
     switch (error_code) {
         case 'LOCALIZATION_FAILED':
             showNotification("Không thể định vị. Vui lòng thử lại với hình ảnh rõ hơn.", "error");
@@ -82,9 +79,9 @@ function handleServerError(errorData) {
     }
 }
 
-// Hàm thử kết nối lại
+// Reconnect websocket
 function attemptReconnect() {
-    if (reconnectInterval) return; // Đã đang thử kết nối lại
+    if (reconnectInterval) return;
 
     reconnectInterval = setInterval(() => {
         showNotification("Đang kết nối lại...", "info");
@@ -94,9 +91,7 @@ function attemptReconnect() {
 }
 
 function initWebSocket() {
-    // Khi kết nối thành công
     ws.onopen = () => {
-        console.log("✅ Kết nối WebSocket thành công");
         if (reconnectInterval) {
             clearInterval(reconnectInterval);
             reconnectInterval = null;
@@ -106,30 +101,18 @@ function initWebSocket() {
     ws.onmessage = (msg) => {
         try {
             const data = JSON.parse(msg.data);
-            console.log("📲 Server response:", data);
 
-            // Kiểm tra nếu server trả về lỗi
+            // Handle server errors
             if (data.error) {
                 handleServerError(data);
                 return;
             }
 
-            // Xử lý dữ liệu thành công
+            // Handle localization result
             const localizeResult = data.data;
             if (localizeResult && localizeResult.x !== undefined && localizeResult.y !== undefined) {
-                // Sử dụng sensor fusion để điều chỉnh vị trí
-                // const correctedPosition = compareAndCorrectPosition({
-                //     x: localizeResult.x,
-                //     y: localizeResult.y,
-                //     yaw: localizeResult.yaw || 0
-                // });
-
-                // Cập nhật vị trí trên map với vị trí đã hiệu chỉnh
                 updatePosition(localizeResult.x, localizeResult.y, localizeResult.yaw, 0);
-
-                console.log(`🎯 Vị trí hiệu chỉnh: x=${correctedPosition.x.toFixed(2)}, y=${correctedPosition.y.toFixed(2)}, yaw=${correctedPosition.yaw.toFixed(1)}°`);
             }
-
             else {
                 localizeErrorCount++;
                 if (localizeErrorCount == 5) {
@@ -138,8 +121,7 @@ function initWebSocket() {
                 }
             }
         } catch (error) {
-            console.error("❌ Error parsing server response:", error);
-            // showNotification("Lỗi xử lý dữ liệu từ server", "error");
+            console.error("Error parsing server response:", error);
         }
     };
 
@@ -149,8 +131,8 @@ function initWebSocket() {
     };
 
     ws.onerror = (err) => {
-        console.error("❌ WebSocket error:", err);
-        showNotification("Lỗi kết nối mạng", "error");
+        console.error("WebSocket error:", err);
+        showNotification("Lỗi kết nối mạng", "error", 1500);
         attemptReconnect();
     };
 }
@@ -166,38 +148,38 @@ function sendMessage(data) {
                     try {
                         const arrayBuffer = event.target.result;
                         ws.send(arrayBuffer);
-                        console.log("📤 Image sent as ArrayBuffer");
+                        console.log("Image sent as ArrayBuffer");
                     } catch (error) {
-                        console.error("❌ Error sending image:", error);
+                        console.error("Error sending image:", error);
                         showNotification("Lỗi gửi hình ảnh", "error");
                     }
                 };
                 reader.onerror = function () {
-                    console.error("❌ Error reading image file");
+                    console.error("Error reading image file");
                     showNotification("Lỗi đọc file hình ảnh", "error");
                 };
                 reader.readAsArrayBuffer(data);
             } else {
                 // Nếu data không phải là Blob, gửi trực tiếp
                 ws.send(JSON.stringify(data));
-                console.log("📤 Data sent:", data);
+                console.log("Data sent:", data);
             }
         } catch (error) {
-            console.error("❌ Error sending message:", error);
+            console.error("Error sending message:", error);
             showNotification("Lỗi gửi dữ liệu", "error");
         }
     } else {
-        console.error("❌ WebSocket is not open, current state:", ws.readyState);
-        showNotification("Chưa kết nối được với server", "warning");
+        console.error("WebSocket is not open, current state:", ws.readyState);
+        showNotification("Chưa kết nối được với server", "error");
 
-        // Thử kết nối lại nếu chưa đang kết nối lại
+        // Reconnect to WebSocket if it's closed
         if (ws.readyState === WebSocket.CLOSED) {
             attemptReconnect();
         }
     }
 }
 
-// Kiểm tra trạng thái kết nối WebSocket
+// Get connection status
 function getConnectionStatus() {
     const states = {
         [WebSocket.CONNECTING]: "Đang kết nối...",
@@ -212,7 +194,6 @@ function getConnectionStatus() {
     };
 }
 
-// Đóng kết nối WebSocket một cách an toàn
 function closeConnection() {
     if (reconnectInterval) {
         clearInterval(reconnectInterval);

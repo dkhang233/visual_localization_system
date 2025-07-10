@@ -1,4 +1,3 @@
-// OpenLayers Imports
 import Map from 'ol/Map';
 import View from 'ol/View';
 import Feature from 'ol/Feature';
@@ -19,9 +18,7 @@ const corridorZoom = 24.2; // Zoom level for corridor map
 const labCenter = [1.5, 0]; // Center coordinates for corridor map
 const corridorCenter = [1.65, 2.5]; // Center coordinates for lab map
 
-// Data Imports
 let currentMapData = null;
-
 let map;
 let vectorSource;
 let currentLocation = null;
@@ -30,8 +27,8 @@ let finalPosition = [];
 let estimatedPosition = [];
 let rotating = false;
 let translating = false;
-let rotationEnabled = true; // Biến để kiểm soát xoay map
-let rejectedPositionsNum = 1; // Biến để đếm số lần từ chối vị trí
+let rotationEnabled = true;
+let rejectedPositionsNum = 1;
 let vote = 0;
 
 const styleMap = {
@@ -59,7 +56,7 @@ function createLabelStyle(className, displayName) {
     else if (className.startsWith("tech")) iconSrc = 'static/technical-icon.png';
     else if (className.startsWith("lift")) {
         iconSrc = 'static/lift-icon.png';
-        scale = 0.6; // Thang máy có thể cần tỷ lệ nhỏ hơn
+        scale = 0.6;
     }
     else if (className.startsWith("exit")) iconSrc = 'static/stairs-icon.png';
 
@@ -124,7 +121,6 @@ async function loadMap(mapType) {
 
 
     if (map) {
-        // Map đã được khởi tạo, chỉ cần cập nhật view
         const view = map.getView();
         const newCenter = mapType === 'corridor' ? corridorCenter : labCenter;
         const newZoom = mapType === 'corridor' ? corridorZoom : labZoom;
@@ -159,12 +155,12 @@ async function loadMap(mapType) {
         map = new Map({
             target: 'map',
             interactions: defaultInteractions({
-                zoomDelta: 5  // Giảm mức zoom từ 1.0 xuống 0.5
+                zoomDelta: 5
             }).extend([new DragRotateAndZoom()]),
             layers: [backgroundLayer, vectorLayer],
             view: new View({
-                center: mapType === 'corridor' ? corridorCenter : labCenter, // Điều chỉnh tâm bản đồ nếu cần
-                zoom: mapType === 'corridor' ? corridorZoom : labZoom // Điều chỉnh mức zoom cho từng loại bản đồ
+                center: mapType === 'corridor' ? corridorCenter : labCenter,
+                zoom: mapType === 'corridor' ? corridorZoom : labZoom
             })
         });
     }
@@ -175,6 +171,7 @@ async function updatePosition(x, y, yaw, id) {
     let position = [x, y];
     estimatedPosition.push(position);
 
+    // If currentLocation marker is not defined, create it
     if (!currentLocation) {
         currentLocation = new Feature({ geometry: new Point(position) });
         currentLocation.setStyle(
@@ -290,7 +287,7 @@ function updateView(position, yaw) {
         view.animate({
             center: newCenter,
             duration: animationDuration,
-            easing: (t) => t * (2 - t) // easeOutQuad cho animation mượt hơn
+            easing: (t) => t * (2 - t)
         }, () => {
             translating = false;
         });
@@ -299,9 +296,8 @@ function updateView(position, yaw) {
     // Chỉ xoay map nếu rotationEnabled = true và yaw hợp lệ
     if (rotationEnabled && yaw !== undefined && yaw !== null && !isNaN(yaw)) {
         const currentRotation = view.getRotation();
-        const targetRotation = -yaw; // Đảo chiều để map xoay đúng
+        const targetRotation = -yaw;
 
-        // Chuẩn hóa góc xoay về khoảng [-π, π]
         const normalizeAngle = (angle) => {
             while (angle > Math.PI) angle -= 2 * Math.PI;
             while (angle < -Math.PI) angle += 2 * Math.PI;
@@ -325,7 +321,7 @@ function updateView(position, yaw) {
             rotating = true;
             view.animate({
                 rotation: targetRotation,
-                duration: 800, // Giảm thời gian animation cho phản hồi nhanh hơn
+                duration: 800,
             }, () => {
                 rotating = false;
             });
@@ -336,7 +332,6 @@ function updateView(position, yaw) {
 // Hàm để toggle chế độ xoay
 function toggleRotation() {
     rotationEnabled = !rotationEnabled;
-    console.log(`🔄 Rotation toggled: ${rotationEnabled ? 'ENABLED' : 'DISABLED'}`);
     return rotationEnabled;
 }
 
@@ -373,10 +368,10 @@ async function switchMap(mapType) {
 
     await loadMap(mapType);
 
-    console.log(`🗺️ Switched to ${mapType} map, rotation enabled: ${rotationEnabled}`);
+    console.log(`Switched to ${mapType} map, rotation enabled: ${rotationEnabled}`);
 }
 
-// Khởi tạo với corridor map mặc định
+// Initialize map with default corridor data
 async function initializeMap() {
     await loadMapData("corridor");
     await loadMap("corridor");

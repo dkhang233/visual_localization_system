@@ -5,15 +5,15 @@ from pathlib import Path
 import pycolmap
 
 
-from third_party.hloc.hloc import extract_features, match_features, reconstruction, visualization, pairs_from_retrieval
+from hloc import extract_features, match_features, reconstruction, visualization, pairs_from_retrieval
 
-from third_party.hloc.hloc.triangulation import (   estimation_and_geometric_verification,
+from hloc.triangulation import (   estimation_and_geometric_verification,
 
     import_features,
 
     import_matches)
 
-from third_party.hloc.hloc.reconstruction import import_images, get_image_ids, run_reconstruction
+from hloc.reconstruction import import_images, get_image_ids, run_reconstruction
 
 def main(images, outputs, sfm: Path, query_list: Path):
 
@@ -59,24 +59,8 @@ def main(images, outputs, sfm: Path, query_list: Path):
 
     camera_mode: pycolmap.CameraMode = pycolmap.CameraMode.AUTO
 
-    # print('Camera K matrix:')
-    # K = np.load('/home/mpec/slam/visual-positioning/ml_server/data/lab-add-query-v1/camera_1_K.npy')
-    # print(K)
-    # print('Shape:', K.shape)
-    # print('\nCamera D coefficients:')
-    # D = np.load('data/corrdor-f8-add-query-v5/camera_1_D.npy')
-    # print(D)
-    # print('Shape:', D.shape)
-
-    # params = [
-    # 1027.648293666585, 1015.3705112297577,
-    # 949.2137902592766, 1306.6131182172492,
-    # -0.1351098897737149, 0.23465208071939653,
-    # 0.0033763513229480386, -0.005634904590921291
-    # ]
     image_options = pycolmap.ImageReaderOptions()
     image_options.camera_model = "OPENCV"
-    # image_options.camera_params = ",".join(str(p) for p in params)
 
     import_images(images, database, camera_mode, options = image_options, image_list=query_list)
 

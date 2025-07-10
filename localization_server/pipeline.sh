@@ -1,1 +1,1 @@
-python -m src.utils.retriangulation_model --images data/images --ref_sfm data/corridor  --outputs data/corridor_retriangulation
+python -m src.utils.retriangulation_model --images data/corridor/images --ref_sfm data/corridor/sfm  --outputs data/corridor/retriangulation_sfm
