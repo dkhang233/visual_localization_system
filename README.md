@@ -1,12 +1,15 @@
-# ❗ Do not run this repo, it is being tested ❗
+# ❗ Do not run this repository, it is being tested ❗
 
 
 
-# Visual Positioning
+# Visual Positioning System
 
 <div align="center">
 
-![Demo](assets/demo.gif)
+<video width="250" controls>
+  <source src="assets/demo.mp4" type="video/mp4">
+  Your browser does not support the video tag.
+</video>
 
 </div>
 
@@ -22,6 +25,8 @@ cd visual-positioning
 ```
 
 ### Localization Server
+
+Server built based on [HLOC](https://github.com/cvg/Hierarchical-Localization.git)
 
 1. Create environment and install dependencies
 
@@ -43,13 +48,38 @@ cd visual-positioning
         cd localization_server
         python -m src.utils.retriangulation_model --images data/corridor/images --ref_sfm data/corridor/sfm  --outputs data/corridor/retriangulation
         ```
-    - More details, visit here [COLMAP](https://demuc.de/colmap/)
+    - More details, visit [COLMAP](https://demuc.de/colmap/)
 
 3. Run server
     ```bash
     cd localization_server
     python -m src.utils.retriangulation_model --images data/corridor/images --ref_sfm data/corridor/sfm  --outputs data/corridor/retriangulation
     ```
+
+4. Expose to internet using [Ngrok](https://ngrok.com/) (Optional)
+
+
+### Client
+
+1. Install dependencies
+
+    ```bash
+    cd client
+    npm install
+    ```
+
+2. Run client
+
+    - If you use Ngrok to expose the server to the internet, you have to change the websocket and REST API server address from `localhost:5500` to your Ngrok address in `client/.env.development`
+
+    - Run the client:
+        ```bash
+        npm run dev
+        ```
+
+## Testing
+
+You can choose to use a direct camera or use a source from video
 
 
 
