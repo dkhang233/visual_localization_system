@@ -1,5 +1,13 @@
-import argparse
+import sys
 from pathlib import Path
+
+# Add the parent directory to Python path
+current_dir = Path(__file__).parent
+project_root = current_dir.parent.parent  # Go up to localization_server/
+sys.path.insert(0, str(project_root))
+sys.path.insert(0, str(project_root / "third_party/hloc"))
+
+import argparse
 import logging
 from hloc  import (
     extract_features,

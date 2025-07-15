@@ -15,9 +15,9 @@ from io import BytesIO
 # image_retrival_ref = Path("/home/mpec/slam/visual-positioning/ml_server/data/lab-retriangulation/global-feats-netvlad.h5")
 # feature_ref = Path("/home/mpec/slam/visual-positioning/ml_server/data/lab-retriangulation/feats-superpoint-n4096-r1024.h5")
 
-sfm_path = Path("/home/mpec/slam/visual-positioning/ml_server/data/corridor-f8-retriangulation/sfm_superpoint+superglue")
-image_retrival_ref = Path("/home/mpec/slam/visual-positioning/ml_server/data/corridor-f8-retriangulation/global-feats-netvlad.h5")
-feature_ref = Path("/home/mpec/slam/visual-positioning/ml_server/data/corridor-f8-retriangulation/feats-superpoint-n4096-r1024.h5")
+sfm_path = Path("../../data/corridor/retriangulation/sfm_superpoint+superglue")
+image_retrival_ref = Path("../../data/corridor/retriangulation/global-feats-netvlad.h5")
+feature_ref = Path("../../data/corridor/retriangulation/feats-superpoint-n4096-r1024.h5")
 
 
 @serve.deployment(num_replicas=1, ray_actor_options={"num_cpus": 2, "num_gpus": 0.25, "memory": 2 * 1024 * 1024 * 1024})  # 2GB RAM

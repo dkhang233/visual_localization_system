@@ -1,7 +1,9 @@
+import sys
+from pathlib import Path
+
 import torch
 import time
 import numpy as np
-from pathlib import Path
 from ray import serve
 from ray.serve.handle import DeploymentResponse
 from hloc import match_features, matchers

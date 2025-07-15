@@ -24,6 +24,8 @@ dist-ssr
 *.sw?
 
 *.mp4
+*.jpg
+*.h5
 
 static/images/
 
@@ -36,11 +38,14 @@ __pycache__
 env
 venv
 ENV
+.venv
 
 # Data
 Data
 data/*
-!data/corridor/
-!data/lab/
+retriangulation
+images
 
 pseudo_code.txt
+
+sfm_superpoint+superglue

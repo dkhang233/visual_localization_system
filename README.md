@@ -33,9 +33,11 @@ Server built based on [HLOC](https://github.com/cvg/Hierarchical-Localization.gi
     ```bash
     cd localization_server
     python -m venv .venv
-    .\.venv\Scripts\activate
-    pip install -r third_party/hloc/requirements.txt
-    pip install fastapi uvicorn ray["server"]
+    source .venv/bin/activate
+    cd third_party/hloc 
+    python -m pip install -e .
+    python -m pip install fastapi uvicorn ray[serve]
+    cd ../../
     ```
 
 
@@ -45,15 +47,14 @@ Server built based on [HLOC](https://github.com/cvg/Hierarchical-Localization.gi
     - Re-triangulation
 
         ```bash
-        cd localization_server
-        python -m src.utils.retriangulation_model --images data/corridor/images --ref_sfm data/corridor/sfm  --outputs data/corridor/retriangulation
+        python src/utils/retriangulation_model.py --images data/corridor/images --ref_sfm data/corridor/sfm  --outputs data/corridor/retriangulation
         ```
     - More details, visit [COLMAP](https://demuc.de/colmap/)
 
 3. Run server
     ```bash
-    cd localization_server
-    python -m src.utils.retriangulation_model --images data/corridor/images --ref_sfm data/corridor/sfm  --outputs data/corridor/retriangulation
+    cd src/hloc_deploy
+    serve run hloc_deploy:hloc
     ```
 
 4. Expose to internet using [Ngrok](https://ngrok.com/) (Optional)
