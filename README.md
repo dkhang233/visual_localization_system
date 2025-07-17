@@ -33,9 +33,9 @@ Server built based on [HLOC](https://github.com/cvg/Hierarchical-Localization.gi
     ```bash
     cd localization_server
     python -m venv .venv
-    .\.venv\Scripts\activate
-    pip install -r third_party/hloc/requirements.txt
-    pip install fastapi uvicorn ray["server"]
+    source .venv/bin/activate
+    python -m pip install -r third_party/hloc/requirements.txt
+    python -m pip install fastapi uvicorn ray["server"]
     ```
 
 

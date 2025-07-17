@@ -203,11 +203,10 @@ async function updatePosition(x, y, yaw, id) {
                 vote++;
             }
 
-            rejectedPositionsNum++;
-
             if (rejectedPositionsNum % 3 == 0)
                 showNotification(`Hãy chậm lại chút (${distance.toFixed(2)}  > ${(0.2 * rejectedPositionsNum).toFixed(1)}, vote: ${vote}, estDistance: ${estDistance})`, "warning");
 
+            rejectedPositionsNum++;
 
             // Xử lý khi từ chối quá nhiều vị trí
             let accepted = (rejectedPositionsNum >= 10) && (vote >= (0.6 * rejectedPositionsNum));

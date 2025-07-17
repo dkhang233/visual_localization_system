@@ -87,7 +87,7 @@ function attemptReconnect() {
         showNotification("Đang kết nối lại...", "info");
         ws = new WebSocket(WS_URL);
         initWebSocket();
-    }, 5000);
+    }, 10000);
 }
 
 function initWebSocket() {
@@ -127,13 +127,11 @@ function initWebSocket() {
 
     ws.onclose = () => {
         showNotification("Mất kết nối với server", "warning");
-        attemptReconnect();
     };
 
     ws.onerror = (err) => {
         console.error("WebSocket error:", err);
         showNotification("Lỗi kết nối mạng", "error", 1500);
-        attemptReconnect();
     };
 }
 
@@ -170,7 +168,6 @@ function sendMessage(data) {
         }
     } else {
         console.error("WebSocket is not open, current state:", ws.readyState);
-        showNotification("Chưa kết nối được với server", "error");
 
         // Reconnect to WebSocket if it's closed
         if (ws.readyState === WebSocket.CLOSED) {

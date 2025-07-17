@@ -1,6 +1,7 @@
 import { sendCameraInfo } from "./api";
 import { initCamera } from "./sensors";
 import { toggleRotation, switchMap } from "./map";
+import { getSelectedVideoSource } from "./videoSource";
 import EXIF from 'exif-js';
 
 const overlay = document.getElementById('image-upload-overlay');
@@ -231,12 +232,16 @@ function createImageUploadOverlay() {
         return;
     }
 
-    overlay.style.display = 'flex';
+    // Don't show immediately, just set up event handlers
+    // overlay.style.display = 'flex';
 
     overlay.onclick = (e) => {
         if (e.target === overlay) {
             overlay.style.display = 'none';
-            initCamera();
+            // Only initialize camera if camera source was selected
+            if (getSelectedVideoSource() === 'camera') {
+                initCamera();
+            }
         }
     };
 
@@ -244,177 +249,145 @@ function createImageUploadOverlay() {
     if (closeBtn) {
         closeBtn.onclick = () => {
             overlay.style.display = 'none';
-            initCamera();
+            // Only initialize camera if camera source was selected
+            if (getSelectedVideoSource() === 'camera') {
+                initCamera();
+            }
         };
     }
 
-    const fileInput = document.getElementById('exif-image-input');
-    const uploadZone = document.getElementById('upload-zone');
-    const loadingDiv = document.getElementById('upload-loading');
-    const resultsDiv = document.getElementById('exif-results');
-    const detailsDiv = document.getElementById('exif-details');
+    setupImageUpload();
+}
 
-    if (!fileInput || !uploadZone || !loadingDiv || !resultsDiv || !detailsDiv) {
-        console.error('Không tìm thấy các element overlay cần thiết');
+// Function to show EXIF upload popup (called from videoSource.js)
+function showExifUploadPopup() {
+    if (!overlay) {
+        console.error('Cannot find image upload overlay element');
+        return;
+    }
+    overlay.style.display = 'flex';
+}
+
+// Extract EXIF data and send to server
+async function handleImageFile(file) {
+    if (!file.type.startsWith('image/')) {
+        showNotification('Vui lòng chọn file ảnh hợp lệ', 'error', 3000);
         return;
     }
 
-    setupDragAndDrop(uploadZone);
-    setupFileInput(fileInput);
+    // Hide overlay and show loading
+    loadingDiv.style.display = 'block';
+    resultsDiv.style.display = 'none';
 
-    function setupDragAndDrop(uploadZone) {
-        uploadZone.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            uploadZone.style.borderColor = '#667eea';
-            uploadZone.style.background = '#edf2f7';
-        });
+    try {
+        const exifData = await extractExifData(file);
 
-        uploadZone.addEventListener('dragleave', (e) => {
-            e.preventDefault();
-            uploadZone.style.borderColor = '#e2e8f0';
-            uploadZone.style.background = '#f7fafc';
-        });
-
-        uploadZone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            uploadZone.style.borderColor = '#e2e8f0';
-            uploadZone.style.background = '#f7fafc';
-
-            const files = e.dataTransfer.files;
-            if (files.length > 0) {
-                handleImageFile(files[0]);
-            }
-        });
+        if (exifData) {
+            // Send EXIF data to server
+            await sendCameraInfo(exifData).then((res) => {
+                overlay.style.display = 'none';
+                // Only initialize camera if camera source was selected
+                if (getSelectedVideoSource() === 'camera') {
+                    initCamera();
+                }
+                showNotification('Thông tin camera đã được gửi thành công!', 'success', 3000);
+            });
+        } else {
+            showNotification('Không tìm thấy thông tin EXIF trong ảnh', 'warning', 3000);
+        }
+    } catch (error) {
+        console.error('Lỗi khi xử lý ảnh:', error);
+        showNotification('Lỗi khi xử lý ảnh', 'error', 3000);
+    } finally {
+        loadingDiv.style.display = 'none';
     }
+}
 
-    function setupFileInput(fileInput) {
-        fileInput.onchange = (e) => {
-            const file = e.target.files[0];
-            if (file) {
-                handleImageFile(file);
+
+// Extract EXIF data
+function extractExifData(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = function (event) {
+            try {
+                EXIF.getData(file, function () {
+                    console.log(EXIF.getAllTags(this));
+
+                    let focalLength = EXIF.getTag(this, 'FocalLength');
+                    if (typeof focalLength === 'object' && focalLength.numerator) {
+                        focalLength = focalLength.numerator / focalLength.denominator;
+                    }
+
+                    let focalLength35mm = EXIF.getTag(this, 'FocalLengthIn35mmFilm');
+                    if (typeof focalLength35mm === 'object' && focalLength35mm.numerator) {
+                        focalLength35mm = focalLength35mm.numerator / focalLength35mm.denominator;
+                    } else if (typeof focalLength35mm === 'string') {
+                        const match = focalLength35mm.match(/([\d.]+)/);
+                        if (match) {
+                            focalLength35mm = parseFloat(match[1]);
+                        }
+                    }
+
+                    const width = EXIF.getTag(this, 'PixelXDimension') || EXIF.getTag(this, 'ImageWidth');
+                    const height = EXIF.getTag(this, 'PixelYDimension') || EXIF.getTag(this, 'ImageHeight');
+                    const xRes = EXIF.getTag(this, 'FocalPlaneXResolution');
+                    const resUnit = EXIF.getTag(this, 'FocalPlaneResolutionUnit'); // 2: inch, 3: cm
+
+                    const maxSize = Math.max(width, height);
+                    let estimatedFocalPixels = null;
+
+                    // Case 1: Use 35mm equivalent
+                    if (focalLength35mm) {
+                        estimatedFocalPixels = (focalLength35mm / 35.0) * 640;
+                    }
+
+                    // Case 2: Use physical focal length and CCD width
+                    else if (focalLength && xRes && resUnit && width) {
+                        let ccdWidth = null;
+                        if (resUnit === 3) {
+                            ccdWidth = (width / xRes) * 10.0;
+                        } else if (resUnit === 2) {
+                            ccdWidth = (width / xRes) * 25.4;
+                        }
+                        if (ccdWidth) {
+                            estimatedFocalPixels = (focalLength / ccdWidth) * maxSize;
+                        }
+                    }
+
+                    // Fallback
+                    if (!estimatedFocalPixels) {
+                        const defaultFocalLengthFactor = 1.2;
+                        estimatedFocalPixels = defaultFocalLengthFactor * maxSize;
+                    }
+
+                    if (estimatedFocalPixels) {
+                        resolve({
+                            focalLength: estimatedFocalPixels,
+                            width: width,
+                            height: height
+                        });
+                    } else {
+                        resolve(null);
+                    }
+                });
+
+            } catch (error) {
+                reject(error);
             }
         };
-    }
-
-    // Extract EXIF data and send to server
-    async function handleImageFile(file) {
-        if (!file.type.startsWith('image/')) {
-            showNotification('Vui lòng chọn file ảnh hợp lệ', 'error', 3000);
-            return;
-        }
-
-        // Hide overlay and show loading
-        loadingDiv.style.display = 'block';
-        resultsDiv.style.display = 'none';
-
-        try {
-            const exifData = await extractExifData(file);
-
-            if (exifData) {
-                // Send EXIF data to server
-                await sendCameraInfo(exifData).then((res) => {
-                    overlay.style.display = 'none';
-                    initCamera();
-                    showNotification('Thông tin camera đã được gửi thành công!', 'success', 3000);
-                });
-            } else {
-                showNotification('Không tìm thấy thông tin EXIF trong ảnh', 'warning', 3000);
-            }
-        } catch (error) {
-            console.error('Lỗi khi xử lý ảnh:', error);
-            showNotification('Lỗi khi xử lý ảnh', 'error', 3000);
-        } finally {
-            loadingDiv.style.display = 'none';
-        }
-    }
-
-
-    // Extract EXIF data
-    function extractExifData(file) {
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = function (event) {
-                try {
-                    EXIF.getData(file, function () {
-                        console.log(EXIF.getAllTags(this));
-
-                        let focalLength = EXIF.getTag(this, 'FocalLength');
-                        if (typeof focalLength === 'object' && focalLength.numerator) {
-                            focalLength = focalLength.numerator / focalLength.denominator;
-                        }
-
-                        let focalLength35mm = EXIF.getTag(this, 'FocalLengthIn35mmFilm');
-                        if (typeof focalLength35mm === 'object' && focalLength35mm.numerator) {
-                            focalLength35mm = focalLength35mm.numerator / focalLength35mm.denominator;
-                        } else if (typeof focalLength35mm === 'string') {
-                            const match = focalLength35mm.match(/([\d.]+)/);
-                            if (match) {
-                                focalLength35mm = parseFloat(match[1]);
-                            }
-                        }
-
-                        const width = EXIF.getTag(this, 'PixelXDimension') || EXIF.getTag(this, 'ImageWidth');
-                        const height = EXIF.getTag(this, 'PixelYDimension') || EXIF.getTag(this, 'ImageHeight');
-                        const xRes = EXIF.getTag(this, 'FocalPlaneXResolution');
-                        const resUnit = EXIF.getTag(this, 'FocalPlaneResolutionUnit'); // 2: inch, 3: cm
-
-                        const maxSize = Math.max(width, height);
-                        let estimatedFocalPixels = null;
-
-                        // Case 1: Use 35mm equivalent
-                        if (focalLength35mm) {
-                            estimatedFocalPixels = (focalLength35mm / 35.0) * 640;
-                        }
-
-                        // Case 2: Use physical focal length and CCD width
-                        else if (focalLength && xRes && resUnit && width) {
-                            let ccdWidth = null;
-                            if (resUnit === 3) {
-                                ccdWidth = (width / xRes) * 10.0;
-                            } else if (resUnit === 2) {
-                                ccdWidth = (width / xRes) * 25.4;
-                            }
-                            if (ccdWidth) {
-                                estimatedFocalPixels = (focalLength / ccdWidth) * maxSize;
-                            }
-                        }
-
-                        // Fallback
-                        if (!estimatedFocalPixels) {
-                            const defaultFocalLengthFactor = 1.2;
-                            estimatedFocalPixels = defaultFocalLengthFactor * maxSize;
-                        }
-
-                        if (estimatedFocalPixels) {
-                            resolve({
-                                focalLength: estimatedFocalPixels,
-                                width: width,
-                                height: height
-                            });
-                        } else {
-                            resolve(null);
-                        }
-                    });
-
-                } catch (error) {
-                    reject(error);
-                }
-            };
-            reader.onerror = () => reject(new Error('Không thể đọc file'));
-            reader.readAsDataURL(file);
-        });
-    }
+        reader.onerror = () => reject(new Error('Không thể đọc file'));
+        reader.readAsDataURL(file);
+    });
 }
 
 // Init UI components
 function initUI() {
-    createImageUploadOverlay();
     initCameraPopup();
     initMapSelector();
     initRotationToggle();
 }
 
-export { initUI, showNotification, createImageUploadOverlay };
+export { initUI, showNotification, showExifUploadPopup };
 
 
 

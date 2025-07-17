@@ -35,6 +35,51 @@
     </div>
   </div>
 
+  <!-- Video Source Selection Popup -->
+  <div id="video-source-popup" class="video-source-popup">
+    <div class="video-source-content">
+      <div class="video-source-header">
+        <h3>📹 Chọn nguồn video</h3>
+        <p>Vui lòng chọn nguồn video để bắt đầu định vị</p>
+      </div>
+
+      <div class="video-source-options">
+        <div class="video-source-option" id="camera-source-btn">
+          <div class="option-icon">📷</div>
+          <div class="option-content">
+            <h4>Camera trực tiếp</h4>
+            <p>Sử dụng camera của thiết bị</p>
+          </div>
+        </div>
+
+        <div class="video-source-option" id="video-file-source-btn">
+          <div class="option-icon">🎬</div>
+          <div class="option-content">
+            <h4>Tải video lên</h4>
+            <p>Chọn file video từ máy tính</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Video Upload Section (initially hidden) -->
+      <div id="video-upload-section" class="video-upload-section" style="display: none;">
+        <div class="upload-zone-video">
+          <input type="file" id="video-file-input" accept="video/*" class="file-input" />
+          <div class="upload-content-zone">
+            <div class="file-icon">🎬</div>
+            <div class="upload-text">Chọn video hoặc kéo thả vào đây</div>
+            <div class="upload-subtext">Hỗ trợ: MP4, MOV, AVI, WebM</div>
+          </div>
+        </div>
+
+        <div class="video-upload-actions">
+          <button id="cancel-video-upload" class="btn-secondary">Hủy</button>
+          <button id="confirm-video-upload" class="btn-primary" disabled>Xác nhận</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="camera-popup">
     <div class="camera-header">
       <span class="camera-title">📷 Camera</span>
