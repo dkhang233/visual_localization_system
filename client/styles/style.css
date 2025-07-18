@@ -37,6 +37,7 @@ html, body {
   min-height: 240px;
   max-width: 45vw;
   max-height: 60vh;
+  display: none; /* Initially hidden */
 }
 
 #camera-popup:hover {
@@ -1714,7 +1715,7 @@ body {
   height: 100vh;
   background: rgba(0, 0, 0, 0.6);
   backdrop-filter: blur(4px);
-  display: flex;
+  display: none; /* Initially hidden */
   align-items: center;
   justify-content: center;
   z-index: 9999;
@@ -1783,6 +1784,34 @@ body {
 .upload-zone:hover {
   border-color: #667eea;
   background: #edf2f7;
+}
+
+.upload-zone-video {
+  position: relative;
+  border: 2px dashed rgba(255, 255, 255, 0.3);
+  border-radius: 12px;
+  padding: 32px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.02);
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.upload-zone-video .file-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.upload-zone-video .upload-content-zone {
+  position: relative;
+  z-index: 0;
+  pointer-events: none;
 }
 
 .file-input {
@@ -1901,9 +1930,173 @@ body {
   to { transform: scale(1); opacity: 1; }
 }
 
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+/* Video Source Selection Popup */
+.video-source-popup {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 10000;
+  backdrop-filter: blur(10px);
+}
+
+.video-source-content {
+  background: linear-gradient(145deg, #1a1a1a, #2d2d2d);
+  border-radius: 16px;
+  padding: 32px;
+  max-width: 500px;
+  width: 90%;
+  box-shadow: 
+    0 25px 50px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(255, 255, 255, 0.1);
+  animation: popupShow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.video-source-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.video-source-header h3 {
+  color: #fff;
+  font-size: 24px;
+  margin: 0 0 8px 0;
+  font-weight: 600;
+}
+
+.video-source-header p {
+  color: #aaa;
+  margin: 0;
+  font-size: 14px;
+}
+
+.video-source-options {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.video-source-option {
+  display: flex;
+  align-items: center;
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.video-source-option:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(0, 123, 255, 0.5);
+  transform: translateY(-2px);
+}
+
+.video-source-option .option-icon {
+  font-size: 32px;
+  margin-right: 16px;
+  min-width: 50px;
+  text-align: center;
+}
+
+.video-source-option .option-content h4 {
+  color: #fff;
+  margin: 0 0 4px 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.video-source-option .option-content p {
+  color: #aaa;
+  margin: 0;
+  font-size: 12px;
+}
+
+.video-upload-section {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.upload-zone-video {
+  position: relative;
+  border: 2px dashed rgba(255, 255, 255, 0.3);
+  border-radius: 12px;
+  padding: 32px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.02);
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.upload-zone-video .file-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.video-upload-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.btn-primary, .btn-secondary {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.btn-primary {
+  background: #007bff;
+  color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #0056b3;
+}
+
+.btn-primary:disabled {
+  background: #555;
+  color: #999;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+@keyframes popupShow {
+  from { 
+    transform: scale(0.9) translateY(20px); 
+    opacity: 0; 
+  }
+  to { 
+    transform: scale(1) translateY(0); 
+    opacity: 1; 
+  }
 }
 
 

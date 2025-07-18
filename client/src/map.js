@@ -22,14 +22,13 @@ let currentMapData = null;
 let map;
 let vectorSource;
 let currentLocation = null;
-let step = 0;
-let finalPosition = [];
-let estimatedPosition = [];
+let lastAcceptedPosition = null;
+let positionForInitialize = [];
 let rotating = false;
 let translating = false;
 let rotationEnabled = true;
-let rejectedPositionsNum = 1;
 let vote = 0;
+let isInitializing = true;
 
 const styleMap = {
     room: createFillStyle('rgba(255, 255, 255, 1)', 'black', 2),
@@ -167,9 +166,60 @@ async function loadMap(mapType) {
 }
 
 
-async function updatePosition(x, y, yaw, id) {
+async function updatePosition(x, y, yaw, score, timestamp) {
+    // Check if the score is below the threshold
+    console.log(`SCORE: ${score}`);
+    // if (score < 20)
+    //     return;
+
     let position = [x, y];
-    estimatedPosition.push(position);
+
+    if (lastAcceptedPosition && lastAcceptedPosition.timestamp && timestamp - lastAcceptedPosition.timestamp > 10000)
+        isInitializing = true;
+
+    if (isInitializing) {
+        positionForInitialize.push({ position: position, timestamp: timestamp, score: score });
+        let vote = 0;
+        let highestVote = 0;
+        let bestPosition = null;
+        let voteThreshold = 0;
+        if (positionForInitialize.length >= 8) {
+            for (let i = 0; i < positionForInitialize.length; i++) {
+                for (let j = 0; j < positionForInitialize.length; j++) {
+                    if (i === j) continue;
+
+                    let distance = Math.hypot(positionForInitialize[i].position[0] - positionForInitialize[j].position[0], positionForInitialize[i].position[1] - positionForInitialize[j].position[1]);
+                    let threshold = 0.5 * (positionForInitialize[i].timestamp - positionForInitialize[j].timestamp) / 1000; // Adjust threshold based on time difference
+                    threshold = threshold < 0 ? threshold * -1 : threshold; // Ensure threshold is positive
+                    // console.log(`Distance: ${distance}, Threshold: ${threshold}`);
+                    if (distance <= threshold) {
+                        vote += 1 / (1 + Math.exp(-(positionForInitialize[j].score - 30)));
+                    }
+                }
+                vote += 1 / (1 + Math.exp(-(positionForInitialize[i].score - 30))); // Add score-based vote
+                if (vote >= highestVote) {
+                    // console.log(`Vote for position ${i}: ${vote}, Highest vote: ${highestVote}, Number of positions: ${positionForInitialize.length}`);
+                    highestVote = vote;
+                    bestPosition = positionForInitialize[i].position;
+                }
+                vote = 0; // Reset vote for next position
+                // voteThreshold += 1 / (1 + Math.exp(-(positionForInitialize[i].score - 30))); // Accumulate threshold
+            }
+            if (highestVote <= 11 && highestVote < 0.6 * positionForInitialize.length) {
+                showNotification(`Đang khởi tạo vị trí ${highestVote} < ${0.6 * positionForInitialize.length} `, "info");
+                return;
+            }
+            position = bestPosition;
+            lastAcceptedPosition = { position: position, timestamp: timestamp };
+            isInitializing = false;
+            console.log(`Initialization complete with vote: ${highestVote}, voteThreshold: ${voteThreshold}`);
+            showNotification("Khởi tạo vị trí thành công", "success");
+            positionForInitialize = []; // Reset after initialization
+        }
+        else {
+            return;
+        }
+    }
 
     // If currentLocation marker is not defined, create it
     if (!currentLocation) {
@@ -189,49 +239,24 @@ async function updatePosition(x, y, yaw, id) {
         vectorSource.addFeature(currentLocation);
     }
 
-
-    const dataLength = finalPosition.length;
-    if (dataLength > 0) {
-        let [prevX, prevZ] = finalPosition[dataLength - 1];
-        const distance = Math.hypot(position[0] - prevX, position[1] - prevZ);
-
-        if (distance > 0.2 * rejectedPositionsNum) {
-
-            let [estX, estZ] = estimatedPosition[estimatedPosition.length - 1];
-            const estDistance = Math.hypot(position[0] - estX, position[1] - estZ);
-            if (estDistance <= 0.2) {
-                vote++;
-            }
-
-            rejectedPositionsNum++;
-
-            if (rejectedPositionsNum % 3 == 0)
-                showNotification(`Hãy chậm lại chút (${distance.toFixed(2)}  > ${(0.2 * rejectedPositionsNum).toFixed(1)}, vote: ${vote}, estDistance: ${estDistance})`, "warning");
-
-
-            // Xử lý khi từ chối quá nhiều vị trí
-            let accepted = (rejectedPositionsNum >= 10) && (vote >= (0.6 * rejectedPositionsNum));
-            if (!accepted)
-                // [prevX, prevZ] = position;
-                return;
+    if (lastAcceptedPosition) {
+        let [prevX, prevZ] = lastAcceptedPosition.position;
+        let distance = Math.hypot(position[0] - prevX, position[1] - prevZ);
+        let threshold = 0.3 * (timestamp - lastAcceptedPosition.timestamp) / 1000; // Adjust threshold based on time difference
+        threshold = threshold < 0 ? threshold * -1 : threshold; // Ensure threshold is positive
+        if (distance > threshold) {
+            showNotification(`Hãy chậm lại chút (${distance.toFixed(2)} > ${threshold.toFixed(2)})`, "warning");
+            return;
         }
 
-        rejectedPositionsNum = 1;
-        vote = 0; // Reset vote nếu không từ chối
         currentLocation.getGeometry().setCoordinates(position);
         const icon = currentLocation.getStyle().getImage();
         if (icon) icon.setRotation(yaw);
         drawLine([prevX, prevZ], position);
-
-        updateView(position, yaw);
     }
 
-    finalPosition.push(position);
-
-    // currentLocation.getGeometry().setCoordinates(position);
-    // const icon = currentLocation.getStyle().getImage();
-    // if (icon) icon.setRotation(yaw);
-    // updateView(position, yaw);
+    lastAcceptedPosition = { position: position, timestamp: timestamp };
+    updateView(position, yaw);
 }
 
 function drawLine(start, end, color = 'blue', width = 1) {
@@ -361,10 +386,10 @@ async function switchMap(mapType) {
     // Reset tất cả trạng thái và dữ liệu vị trí
     step = 0;
     currentLocation = null;
-    finalPosition = [];
+    lastAcceptedPosition = null;
     rotating = false;
     translating = false;
-    rejectedPositionsNum = 1;
+    rejectedFactor = 1;
 
     await loadMap(mapType);
 

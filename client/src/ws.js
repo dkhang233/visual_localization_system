@@ -87,7 +87,7 @@ function attemptReconnect() {
         showNotification("Đang kết nối lại...", "info");
         ws = new WebSocket(WS_URL);
         initWebSocket();
-    }, 5000);
+    }, 10000);
 }
 
 function initWebSocket() {
@@ -111,7 +111,7 @@ function initWebSocket() {
             // Handle localization result
             const localizeResult = data.data;
             if (localizeResult && localizeResult.x !== undefined && localizeResult.y !== undefined) {
-                updatePosition(localizeResult.x, localizeResult.y, localizeResult.yaw, 0);
+                updatePosition(localizeResult.x, localizeResult.y, localizeResult.yaw, localizeResult.score, localizeResult.timestamp);
             }
             else {
                 localizeErrorCount++;
@@ -127,17 +127,15 @@ function initWebSocket() {
 
     ws.onclose = () => {
         showNotification("Mất kết nối với server", "warning");
-        attemptReconnect();
     };
 
     ws.onerror = (err) => {
         console.error("WebSocket error:", err);
         showNotification("Lỗi kết nối mạng", "error", 1500);
-        attemptReconnect();
     };
 }
 
-function sendMessage(data) {
+function sendMessage(data, timestamp = null) {
     if (ws.readyState === WebSocket.OPEN) {
         try {
             // Kiểm tra nếu data là một đối tượng Blob (ví dụ: ảnh)
@@ -146,9 +144,25 @@ function sendMessage(data) {
                 const reader = new FileReader();
                 reader.onload = function (event) {
                     try {
-                        const arrayBuffer = event.target.result;
-                        ws.send(arrayBuffer);
-                        console.log("Image sent as ArrayBuffer");
+                        const imageBuffer = event.target.result;
+
+                        if (timestamp) {
+                            // Tạo buffer: [8 bytes cho long][image data]
+                            const totalBuffer = new ArrayBuffer(8 + imageBuffer.byteLength);
+                            const view = new DataView(totalBuffer);
+
+                            // Ghi số long (8 bytes)
+                            view.setBigUint64(0, BigInt(timestamp), true);
+
+                            // Ghi dữ liệu hình ảnh
+                            new Uint8Array(totalBuffer, 8).set(new Uint8Array(imageBuffer));
+
+                            ws.send(totalBuffer);
+                            console.log("Image sent with timestamp:", timestamp);
+                        } else {
+                            ws.send(imageBuffer);
+                            console.log("Image sent without timestamp");
+                        }
                     } catch (error) {
                         console.error("Error sending image:", error);
                         showNotification("Lỗi gửi hình ảnh", "error");
@@ -170,7 +184,6 @@ function sendMessage(data) {
         }
     } else {
         console.error("WebSocket is not open, current state:", ws.readyState);
-        showNotification("Chưa kết nối được với server", "error");
 
         // Reconnect to WebSocket if it's closed
         if (ws.readyState === WebSocket.CLOSED) {
