@@ -1,7 +1,3 @@
-# ❗ Do not run this repository, it is being tested ❗
-
-
-
 # Visual Positioning System
 
 <div align="center">
@@ -17,61 +13,62 @@
 
 ## Installation
 
-Clone this repository
+Clone this repository:
 
 ```
 git clone --recursive https://github.com/phamdoantinh/SLAM_POSITIONING.git
-cd visual-positioning
+cd SLAM_POSITIONING
 ```
 
 ### Localization Server
 
-Server built based on [HLOC](https://github.com/cvg/Hierarchical-Localization.git)
+This server is built based on [HLOC](https://github.com/cvg/Hierarchical-Localization.git)
 
 1. Create environment and install dependencies
-
+    - Install Python 3.9
+    - Run the following commands:
     ```bash
     cd localization_server
     python -m venv .venv
     source .venv/bin/activate
     cd third_party/hloc 
     python -m pip install -e .
-    python -m pip install fastapi uvicorn ray[serve]
+    python -m pip install fastapi uvicorn ray[serve] pycolmap==0.6.0
     cd ../../
     ```
 
 
 
-2. Re-triangulation image dataset
-    - Download image dataset from [here](https://drive.google.com/file/d/1uqrj49PHlt-6hyWEo4bBdThp3REzgNnC/view?usp=sharing) and put it in folder: `localization_server/data/corridor/images/`
-    - Re-triangulation
+2. Re-triangulate the image dataset
+    - Download the image dataset from [here](https://drive.google.com/file/d/1uqrj49PHlt-6hyWEo4bBdThp3REzgNnC/view?usp=sharing) and place it in the folder: `localization_server/data/corridor/images/`
+    - Run re-triangulation:
 
         ```bash
         python src/utils/retriangulation_model.py --images data/corridor/images --ref_sfm data/corridor/sfm  --outputs data/corridor/retriangulation
         ```
-    - More details, visit [COLMAP](https://demuc.de/colmap/)
+    - For more details, visit [COLMAP](https://demuc.de/colmap/)
 
-3. Run server
+3. Run the server:
     ```bash
     cd src/hloc_deploy
     serve run hloc_deploy:hloc
     ```
 
-4. Expose to internet using [Ngrok](https://ngrok.com/) (Optional)
+4. Expose to the internet using [Ngrok](https://ngrok.com/) (Optional)
 
 
 ### Client
 
-1. Install dependencies
+1. Install dependencies:
 
     ```bash
     cd client
     npm install
     ```
 
-2. Run client
+2. Run the client:
 
-    - If you use Ngrok to expose the server to the internet, you have to change the websocket and REST API server address from `localhost:5500` to your Ngrok address in `client/.env.development`
+    - If you use Ngrok to expose the server to the internet, you need to change the websocket and REST API server address from `127.0.0.1:8000` to your Ngrok address in `client/.env.development`
 
     - Run the client:
         ```bash
@@ -80,7 +77,11 @@ Server built based on [HLOC](https://github.com/cvg/Hierarchical-Localization.gi
 
 ## Testing
 
-You can choose to use a direct camera or use a source from video
+You can choose to use either a direct camera or a video source for testing.
+
+1. If you use a video source for testing, you can download a test video from [here](https://drive.google.com/drive/folders/1GCnerhuARUuaCxlSzJzx-ilAfGbZV5ng?usp=sharing)
+
+2. If you use a direct camera, you need to upload an image captured from your camera so that our system can extract information about your camera to accurately estimate your position
 
 
 

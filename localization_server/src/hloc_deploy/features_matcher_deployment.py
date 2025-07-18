@@ -14,7 +14,7 @@ import h5py
 
 
 match_conf = match_features.confs["superglue"]
-num_loc = 2
+num_loc = 5
 
 @serve.deployment(num_replicas=1, ray_actor_options={"num_cpus": 1, "num_gpus": 0.25, "memory": 4 * 1024 * 1024 * 1024})  # 4GB RAM
 class FeaturesMatcher:

@@ -46,12 +46,13 @@ class LocalizeHandler:
                 params=[camera_model['focal_length'], width / 2 , height / 2]  # focal_length, cx, cy
             )
         else:
-            query_camera = pycolmap.Camera(
-                model=pycolmap.CameraModelId("SIMPLE_PINHOLE"),
-                width=width,
-                height=height,
-                params=[1.2 * max(width, height), width / 2 , height / 2]  # focal_length, cx, cy
-            ) 
+            # query_camera = pycolmap.Camera(
+            #     model=pycolmap.CameraModelId("SIMPLE_PINHOLE"),
+            #     width=width,
+            #     height=height,
+            #     params=[1.2 * max(width, height), width / 2 , height / 2]  # focal_length, cx, cy
+            # ) 
+            query_camera = self.reconstruction.cameras[1]  # Use the first camera from the reconstruction as a fallback
 
         db_names = [ref_id for _,ref_id in pairs]
         ref_ids = []
@@ -113,7 +114,8 @@ class LocalizeHandler:
             'id': query_name,
             'x': t[0],
             'y': t[2],
-            'yaw' : yaw
+            'yaw' : yaw,
+            'score': ret['num_inliers']
         }
 
         return res

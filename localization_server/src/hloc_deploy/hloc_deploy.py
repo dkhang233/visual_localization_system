@@ -7,6 +7,9 @@ from ray import serve
 from ray.serve.handle import DeploymentHandle
 import time
 import json
+import uuid
+import os
+import struct
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -77,7 +80,13 @@ class Ingress:
                 if message["type"] == "websocket.receive":
                     if "bytes" in message:
                         # Handle binary image data
-                        image_data = message["bytes"]
+                        data = message["bytes"]
+                        # Extract timestamp (first 8 bytes as little-endian uint64)
+                        timestamp = struct.unpack('<Q', data[:8])[0]
+                        
+                        # Extract image data (remaining bytes)
+                        image_data = data[8:]
+                        
                         
                         # Save the received image data
                         # Create folder structure
@@ -97,20 +106,19 @@ class Ingress:
                         try:
                             # Process through localization pipeline
                             ret = await self.localize_handler.localize.remote(image_data, self.camera_model)
+                            ret["timestamp"] = timestamp
 
                             # Send result back as JSON
                             response = {
                                 "type": "localization_result",
-                                "data": ret,
-                                "timestamp": time.time()
+                                "data": ret
                             }
                             await websocket.send_text(json.dumps(response))
                         except Exception as e:
                             error_response = {
                                 "type": "localization_error",
                                 "error_code": "LOCALIZATION_FAILED",
-                                "message": str(e),
-                                "timestamp": time.time()
+                                "message": str(e)
                             }
                             await websocket.send_text(json.dumps(error_response))
         except Exception as e:
