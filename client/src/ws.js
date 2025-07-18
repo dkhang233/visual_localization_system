@@ -111,7 +111,7 @@ function initWebSocket() {
             // Handle localization result
             const localizeResult = data.data;
             if (localizeResult && localizeResult.x !== undefined && localizeResult.y !== undefined) {
-                updatePosition(localizeResult.x, localizeResult.y, localizeResult.yaw, 0);
+                updatePosition(localizeResult.x, localizeResult.y, localizeResult.yaw, localizeResult.score, localizeResult.timestamp);
             }
             else {
                 localizeErrorCount++;
@@ -135,7 +135,7 @@ function initWebSocket() {
     };
 }
 
-function sendMessage(data) {
+function sendMessage(data, timestamp = null) {
     if (ws.readyState === WebSocket.OPEN) {
         try {
             // Kiểm tra nếu data là một đối tượng Blob (ví dụ: ảnh)
@@ -144,9 +144,25 @@ function sendMessage(data) {
                 const reader = new FileReader();
                 reader.onload = function (event) {
                     try {
-                        const arrayBuffer = event.target.result;
-                        ws.send(arrayBuffer);
-                        console.log("Image sent as ArrayBuffer");
+                        const imageBuffer = event.target.result;
+
+                        if (timestamp) {
+                            // Tạo buffer: [8 bytes cho long][image data]
+                            const totalBuffer = new ArrayBuffer(8 + imageBuffer.byteLength);
+                            const view = new DataView(totalBuffer);
+
+                            // Ghi số long (8 bytes)
+                            view.setBigUint64(0, BigInt(timestamp), true);
+
+                            // Ghi dữ liệu hình ảnh
+                            new Uint8Array(totalBuffer, 8).set(new Uint8Array(imageBuffer));
+
+                            ws.send(totalBuffer);
+                            console.log("Image sent with timestamp:", timestamp);
+                        } else {
+                            ws.send(imageBuffer);
+                            console.log("Image sent without timestamp");
+                        }
                     } catch (error) {
                         console.error("Error sending image:", error);
                         showNotification("Lỗi gửi hình ảnh", "error");

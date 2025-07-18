@@ -175,7 +175,7 @@ function setupImageCapture() {
 
         canvas.toBlob(blob => {
             if (blob) {
-                sendMessage(blob);
+                sendMessage(blob, Date.now()); // Send image with timestamp
                 if (blob.size > 200 * 1024) { // Check if image size exceeds 200KB
                     imageQuality = 200 * 1024 / blob.size; // Adjust quality to fit size limit
                 }
